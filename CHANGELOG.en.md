@@ -2,6 +2,21 @@
 
 All notable changes to ProjectBuilder are documented here.
 
+## 1.5.84 - 2026-12-02
+
+### Added
+
+- New power-quality calculations start with 630 kVA, 400 V, 15% short-circuit
+  voltage, and a 3rd harmonic at 5%.
+
+### Improved
+
+- New harmonics now default to relative values in % of the fundamental current
+  I₁. Absolute values in A are used directly; percentage values are calculated
+  from I₁ and therefore change the waveform when I₁ changes.
+- Labels and explanations for fundamental current, harmonic current, and their
+  share are now fully spelled out. The index in I₁ is rendered clearly.
+
 ## 1.5.83 - 2026-12-02
 
 ### Added

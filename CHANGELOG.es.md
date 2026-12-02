@@ -2,6 +2,23 @@
 
 Aquí se documentan todos los cambios importantes de ProjectBuilder.
 
+## 1.5.84 - 02.12.2026
+
+### Nuevo
+
+- Los nuevos calculos de calidad de tension comienzan con 630 kVA, 400 V,
+  15 % de tension de cortocircuito y el tercer armonico al 5 %.
+
+### Mejorado
+
+- Los nuevos armonicos utilizan por defecto valores relativos en % de la
+  corriente fundamental I₁. Los valores absolutos en A se utilizan directamente;
+  los porcentajes se calculan a partir de I₁ y cambian la forma de onda cuando
+  cambia I₁.
+- Las etiquetas y explicaciones de la corriente fundamental, la corriente
+  armonica y su parte estan ahora completamente escritas. El indice de I₁ se
+  muestra claramente.
+
 ## 1.5.83 - 02.12.2026
 
 ### Nuevo

@@ -1311,11 +1311,26 @@
     color: var(--gridvis-text);
     font-size: 11px;
     font-weight: 700;
+    line-height: 1.35;
 }
 
-.voltage-quality-input-grid label > span {
+.voltage-quality-input-grid label sub,
+.voltage-quality-current-hint sub,
+.voltage-quality-harmonic-header sub {
+    position: relative;
+    top: 0.18em;
+    font-size: 0.9em;
+    line-height: 0;
+}
+
+.voltage-quality-input-grid label > span.voltage-quality-input-wrap {
     position: relative;
     display: block;
+}
+
+.voltage-quality-field-label {
+    display: block;
+    white-space: nowrap;
 }
 
 .voltage-quality-input-grid input {
@@ -1339,6 +1354,16 @@
     font-size: 11px;
     font-style: normal;
     font-weight: 400;
+}
+
+.voltage-quality-current-hint {
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    border-left: 3px solid #5b7fba;
+    background: #f1f5fb;
+    color: var(--gridvis-text);
+    font-size: 11px;
+    line-height: 1.4;
 }
 
 .voltage-quality-metrics {

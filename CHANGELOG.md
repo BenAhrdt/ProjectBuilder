@@ -2,6 +2,23 @@
 
 Alle wichtigen Änderungen an ProjectBuilder werden in dieser Datei dokumentiert.
 
+## 1.5.84 - 02.12.2026
+
+### Neu
+
+- Neue Spannungsqualitätsberechnungen starten mit 630 kVA, 400 V, 15 %
+  Kurzschlussspannung und einer 3. Oberschwingung mit 5 %.
+
+### Verbessert
+
+- Neue Oberschwingungen werden standardmäßig relativ in % zum
+  Grundschwingungsstrom I₁ angelegt. Absolute Eingaben in A werden direkt
+  verwendet; Prozentwerte werden aus I₁ berechnet und verändern dadurch den
+  Kurvenverlauf bei einer Änderung von I₁.
+- Die Hinweise und Bezeichnungen für Grundschwingungsstrom, Oberschwingungsstrom
+  und deren Anteil sind jetzt vollständig ausgeschrieben. Der Index in I₁ wird
+  lesbar dargestellt.
+
 ## 1.5.83 - 02.12.2026
 
 ### Neu

@@ -33,6 +33,10 @@ function escapeHtml(value) {
     })[character]);
 }
 
+function renderVoltageQualityLabel(key) {
+    return escapeHtml(i18n.t(key)).replaceAll("I₁", "I<sub>1</sub>");
+}
+
 function renderViewContent() {
     const isComparison = activeSection === "comparison";
     const isVoltageQuality = activeSection === "voltageQuality";
@@ -176,9 +180,9 @@ function createDefaultVoltageQualityCalculation() {
         name: "Neue Berechnung",
         ratedPowerKva: 630,
         nominalVoltageV: 400,
-        shortCircuitVoltagePercent: 6,
+        shortCircuitVoltagePercent: 15,
         fundamentalCurrentA: null,
-        harmonics: []
+        harmonics: [{ order: 3, value: 5, unit: "%" }]
     };
 }
 
@@ -256,11 +260,12 @@ function renderVoltageQualityView() {
                 <section class="voltage-quality-section" aria-labelledby="voltage-quality-transformer-heading">
                     <h3 id="voltage-quality-transformer-heading">${escapeHtml(i18n.t("knowledge.voltageQualityTransformerData"))}</h3>
                     <div class="voltage-quality-input-grid">
-                        <label>${escapeHtml(i18n.t("knowledge.voltageQualityRatedPower"))}<span><input id="voltage-quality-rated-power" type="number" min="0" step="any" value="${escapeHtml(draft.ratedPowerKva)}"><em>kVA</em></span></label>
-                        <label>${escapeHtml(i18n.t("knowledge.voltageQualityNominalVoltage"))}<span><input id="voltage-quality-nominal-voltage" type="number" min="0" step="any" value="${escapeHtml(draft.nominalVoltageV)}"><em>V</em></span></label>
-                        <label>${escapeHtml(i18n.t("knowledge.voltageQualityShortCircuitVoltage"))}<span><input id="voltage-quality-short-circuit-voltage" type="number" min="0.01" max="99.99" step="any" value="${escapeHtml(draft.shortCircuitVoltagePercent)}"><em>%</em></span></label>
-                        <label>${escapeHtml(i18n.t("knowledge.voltageQualityFundamentalCurrent"))}<span><input id="voltage-quality-fundamental-current" type="number" min="0" step="any" value="${escapeHtml(draft.fundamentalCurrentA || voltageQualityNominalCurrent(draft).toFixed(2))}"><em>A</em></span></label>
+                        <label><span class="voltage-quality-field-label">${escapeHtml(i18n.t("knowledge.voltageQualityRatedPower"))}</span><span class="voltage-quality-input-wrap"><input id="voltage-quality-rated-power" type="number" min="0" step="any" value="${escapeHtml(draft.ratedPowerKva)}"><em>kVA</em></span></label>
+                        <label><span class="voltage-quality-field-label">${escapeHtml(i18n.t("knowledge.voltageQualityNominalVoltage"))}</span><span class="voltage-quality-input-wrap"><input id="voltage-quality-nominal-voltage" type="number" min="0" step="any" value="${escapeHtml(draft.nominalVoltageV)}"><em>V</em></span></label>
+                        <label><span class="voltage-quality-field-label">${escapeHtml(i18n.t("knowledge.voltageQualityShortCircuitVoltage"))}</span><span class="voltage-quality-input-wrap"><input id="voltage-quality-short-circuit-voltage" type="number" min="0.01" max="99.99" step="any" value="${escapeHtml(draft.shortCircuitVoltagePercent)}"><em>%</em></span></label>
+                        <label><span class="voltage-quality-field-label">${renderVoltageQualityLabel("knowledge.voltageQualityFundamentalCurrent")}</span><span class="voltage-quality-input-wrap"><input id="voltage-quality-fundamental-current" type="number" min="0" step="any" value="${escapeHtml(draft.fundamentalCurrentA || voltageQualityNominalCurrent(draft).toFixed(2))}"><em>A</em></span></label>
                     </div>
+                    <p class="voltage-quality-current-hint">${renderVoltageQualityLabel("knowledge.voltageQualityFundamentalCurrentHint")}</p>
                     <div class="voltage-quality-metrics" aria-label="${escapeHtml(i18n.t("knowledge.voltageQualityCalculatedValues"))}">
                         <div><small>${escapeHtml(i18n.t("knowledge.voltageQualityNominalCurrent"))}</small><strong id="voltage-quality-nominal-current">–</strong></div>
                         <div><small>${escapeHtml(i18n.t("knowledge.voltageQualityShortCircuitCurrent"))}</small><strong id="voltage-quality-short-circuit-current">–</strong></div>
@@ -313,7 +318,7 @@ function renderVoltageQualityHarmonicRows(harmonics) {
         <div class="voltage-quality-harmonic-row voltage-quality-harmonic-header" role="row">
             <span>${escapeHtml(i18n.t("knowledge.voltageQualityOrder"))}</span>
             <span>${escapeHtml(i18n.t("knowledge.voltageQualityCurrent"))}</span>
-            <span>${escapeHtml(i18n.t("knowledge.voltageQualityShare"))}</span>
+            <span>${renderVoltageQualityLabel("knowledge.voltageQualityShare")}</span>
             <span></span>
         </div>
         ${harmonics.map((harmonic, index) => `
@@ -598,7 +603,7 @@ function bindVoltageQualityControls() {
             setVoltageQualityStatus(i18n.t("knowledge.voltageQualityNoFreeHarmonic"));
             return;
         }
-        voltageQualityDraft.harmonics.push({ order, value: 0, unit: "A" });
+        voltageQualityDraft.harmonics.push({ order, value: 0, unit: "%" });
         const container = document.getElementById("voltage-quality-harmonics");
         if (container) container.innerHTML = renderVoltageQualityHarmonicRows(voltageQualityDraft.harmonics);
         bindVoltageQualityHarmonicRows();

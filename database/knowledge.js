@@ -6,6 +6,7 @@ import {
 const faqEntries = getDatabaseProxy();
 const technicalData = getDatabaseProxy();
 const knowledgeArchive = getDatabaseProxy();
+const voltageQualityCalculations = getDatabaseProxy();
 
 function initializeKnowledge(database) {
     database.exec(`
@@ -63,6 +64,21 @@ function initializeKnowledge(database) {
 
         CREATE INDEX IF NOT EXISTS knowledgeArchiveTypeIndex
         ON knowledgeArchive(entryType, archivedAt);
+
+        CREATE TABLE IF NOT EXISTS voltageQualityCalculations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            ratedPowerKva REAL NOT NULL,
+            nominalVoltageV REAL NOT NULL,
+            shortCircuitVoltagePercent REAL NOT NULL,
+            fundamentalCurrentA REAL,
+            harmonicsJson TEXT NOT NULL DEFAULT '[]',
+            createdAt TEXT NOT NULL,
+            updatedAt TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS voltageQualityCalculationsUpdatedIndex
+        ON voltageQualityCalculations(updatedAt, id);
     `);
 
     const faqColumns = new Set(database.prepare("PRAGMA table_info(faqEntries)").all().map(column => column.name));
@@ -89,5 +105,6 @@ initializeKnowledge(faqEntries);
 export {
     faqEntries,
     technicalData,
-    knowledgeArchive
+    knowledgeArchive,
+    voltageQualityCalculations
 };

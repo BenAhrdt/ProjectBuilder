@@ -2,6 +2,26 @@
 
 Alle wichtigen Änderungen an ProjectBuilder werden in dieser Datei dokumentiert.
 
+## 1.5.83 - 02.12.2026
+
+### Neu
+
+- FAQ & Technik enthält jetzt den Tab „Spannungsqualität“ mit dreiphasigen
+  Trafoberechnungen für Nennstrom, Kurzschlussstrom und Trafoimpedanz.
+- Trafoberechnungen können im aktiven lokalen Datenbankprofil angelegt, geladen
+  und über „Speichern unter“ dupliziert werden. Bestehende Berechnungen werden
+  automatisch gespeichert.
+- Oberschwingungsströme können je Ordnung als absolute Werte in A oder relativ
+  zum Grundschwingungsstrom I₁ gepflegt werden. Neue Einträge wählen die nächste
+  freie ungerade Ordnung ab 3; gerade Ordnungen bleiben manuell möglich.
+- Die resultierende Spannung kann als Balkendiagramm oder als Wellenform mit
+  idealem Sinus zum Vergleich dargestellt werden.
+
+### Verbessert
+
+- Diagramme behalten jetzt auch auf sehr breiten Fenstern ein proportionales
+  Seitenverhältnis. Balken und Beschriftungen werden nicht mehr verzerrt.
+
 ## 1.5.82 - 23.11.2026
 
 ### Behoben

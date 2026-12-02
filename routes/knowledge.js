@@ -101,6 +101,83 @@ function numericValue(value, fallback = 0) {
     return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+function parseVoltageQualityHarmonics(value) {
+    let rows = value;
+    if (typeof value === "string") {
+        try {
+            rows = JSON.parse(value);
+        } catch {
+            rows = [];
+        }
+    }
+    if (!Array.isArray(rows)) return [];
+    return rows.map((row, index) => {
+        const order = Math.round(numericValue(row?.order, 0));
+        const currentValue = numericValue(row?.value, 0);
+        const unit = String(row?.unit || "A").trim() === "%" ? "%" : "A";
+        if (order < 2 || order > 99) {
+            throw new Error(`Oberschwingungsordnung ${index + 1} muss zwischen 2 und 99 liegen.`);
+        }
+        if (currentValue < 0) {
+            throw new Error(`Der Stromwert der Oberschwingung ${index + 1} darf nicht negativ sein.`);
+        }
+        return {
+            order,
+            value: Number(currentValue.toFixed(6)),
+            unit
+        };
+    });
+}
+
+function getVoltageQualityPayload(body, existing = null) {
+    const name = text(body?.name ?? existing?.name);
+    const ratedPowerKva = numericValue(body?.ratedPowerKva ?? existing?.ratedPowerKva, 0);
+    const nominalVoltageV = numericValue(body?.nominalVoltageV ?? existing?.nominalVoltageV, 0);
+    const shortCircuitVoltagePercent = numericValue(
+        body?.shortCircuitVoltagePercent ?? existing?.shortCircuitVoltagePercent,
+        0
+    );
+    const fundamentalRaw = body?.fundamentalCurrentA ?? existing?.fundamentalCurrentA;
+    const fundamentalCurrentA = fundamentalRaw === null || fundamentalRaw === "" || fundamentalRaw === undefined
+        ? null
+        : numericValue(fundamentalRaw, 0);
+    if (!name) throw new Error("Bitte einen Namen für die Trafoberechnung eingeben.");
+    if (name.length > 120) throw new Error("Der Name darf höchstens 120 Zeichen lang sein.");
+    if (ratedPowerKva <= 0) throw new Error("Die Trafonennleistung muss größer als 0 sein.");
+    if (nominalVoltageV <= 0) throw new Error("Die Nennspannung muss größer als 0 sein.");
+    if (shortCircuitVoltagePercent <= 0 || shortCircuitVoltagePercent >= 100) {
+        throw new Error("Die Kurzschlussspannung muss zwischen 0 und 100 % liegen.");
+    }
+    if (fundamentalCurrentA !== null && fundamentalCurrentA <= 0) {
+        throw new Error("Der Grundschwingungsstrom muss größer als 0 sein.");
+    }
+    const harmonics = parseVoltageQualityHarmonics(body?.harmonics ?? existing?.harmonicsJson ?? []);
+    return {
+        name,
+        ratedPowerKva,
+        nominalVoltageV,
+        shortCircuitVoltagePercent,
+        fundamentalCurrentA,
+        harmonics
+    };
+}
+
+function serializeVoltageQualityCalculation(row) {
+    return {
+        id: Number(row.id),
+        name: row.name,
+        ratedPowerKva: Number(row.ratedPowerKva),
+        nominalVoltageV: Number(row.nominalVoltageV),
+        shortCircuitVoltagePercent: Number(row.shortCircuitVoltagePercent),
+        fundamentalCurrentA: row.fundamentalCurrentA === null || row.fundamentalCurrentA === undefined
+            ? null
+            : Number(row.fundamentalCurrentA),
+        harmonics: parseVoltageQualityHarmonics(row.harmonicsJson),
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt
+    };
+}
+
 function sheetByAliases(workbook, aliases) {
     const requested = new Set(aliases.map(normalizeKey));
     const sheetName = workbook.SheetNames.find(name => requested.has(normalizeKey(name)));
@@ -1057,6 +1134,75 @@ router.get("/archive", (req, res) => {
         record: safeArchiveRecord(row)
     }));
     res.json(rows);
+});
+
+router.get("/voltage-quality/calculations", (req, res) => {
+    const rows = database.voltageQualityCalculations.prepare(`
+        SELECT * FROM voltageQualityCalculations
+        ORDER BY datetime(updatedAt) DESC, id DESC
+    `).all();
+    res.json(rows.map(serializeVoltageQualityCalculation));
+});
+
+router.post("/voltage-quality/calculations", (req, res) => {
+    try {
+        const payload = getVoltageQualityPayload(req.body || {});
+        const now = new Date().toISOString();
+        const result = database.voltageQualityCalculations.prepare(`
+            INSERT INTO voltageQualityCalculations (
+                name, ratedPowerKva, nominalVoltageV, shortCircuitVoltagePercent,
+                fundamentalCurrentA, harmonicsJson, createdAt, updatedAt
+            ) VALUES (
+                @name, @ratedPowerKva, @nominalVoltageV, @shortCircuitVoltagePercent,
+                @fundamentalCurrentA, @harmonicsJson, @createdAt, @updatedAt
+            )
+        `).run({
+            ...payload,
+            harmonicsJson: JSON.stringify(payload.harmonics),
+            createdAt: now,
+            updatedAt: now
+        });
+        const calculation = database.voltageQualityCalculations.prepare(
+            "SELECT * FROM voltageQualityCalculations WHERE id = ?"
+        ).get(Number(result.lastInsertRowid));
+        res.status(201).json({ success: true, calculation: serializeVoltageQualityCalculation(calculation) });
+    } catch (error) {
+        res.status(400).json({ success: false, error: error.message || "Trafoberechnung konnte nicht angelegt werden." });
+    }
+});
+
+router.put("/voltage-quality/calculations/:id", (req, res) => {
+    try {
+        const id = numericValue(req.params.id, 0);
+        const existing = database.voltageQualityCalculations.prepare(
+            "SELECT * FROM voltageQualityCalculations WHERE id = ?"
+        ).get(id);
+        if (!existing) return res.status(404).json({ success: false, error: "Trafoberechnung wurde nicht gefunden." });
+        const payload = getVoltageQualityPayload(req.body || {}, existing);
+        const updatedAt = new Date().toISOString();
+        database.voltageQualityCalculations.prepare(`
+            UPDATE voltageQualityCalculations SET
+                name = @name,
+                ratedPowerKva = @ratedPowerKva,
+                nominalVoltageV = @nominalVoltageV,
+                shortCircuitVoltagePercent = @shortCircuitVoltagePercent,
+                fundamentalCurrentA = @fundamentalCurrentA,
+                harmonicsJson = @harmonicsJson,
+                updatedAt = @updatedAt
+            WHERE id = @id
+        `).run({
+            ...payload,
+            id,
+            harmonicsJson: JSON.stringify(payload.harmonics),
+            updatedAt
+        });
+        const calculation = database.voltageQualityCalculations.prepare(
+            "SELECT * FROM voltageQualityCalculations WHERE id = ?"
+        ).get(id);
+        res.json({ success: true, calculation: serializeVoltageQualityCalculation(calculation) });
+    } catch (error) {
+        res.status(400).json({ success: false, error: error.message || "Trafoberechnung konnte nicht gespeichert werden." });
+    }
 });
 
 router.post("/archive/:id/restore", async (req, res) => {

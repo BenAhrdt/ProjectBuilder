@@ -2,6 +2,26 @@
 
 All notable changes to ProjectBuilder are documented here.
 
+## 1.5.83 - 2026-12-02
+
+### Added
+
+- FAQ & Technology now includes a Power quality tab with three-phase
+  transformer calculations for rated current, short-circuit current, and
+  transformer impedance.
+- Transformer calculations can be created, loaded, and duplicated with Save as
+  in the active local database profile. Existing calculations are autosaved.
+- Harmonic currents can be maintained per order as absolute values in A or
+  relative to the fundamental current I₁. New entries choose the next free odd
+  order starting at 3; even orders remain available for manual entry.
+- The resulting voltage can be displayed as a bar chart or waveform with an
+  ideal sine wave for comparison.
+
+### Improved
+
+- Charts now preserve their aspect ratio on very wide windows, so bars and
+  labels are no longer distorted.
+
 ## 1.5.82 - 2026-11-23
 
 ### Fixed

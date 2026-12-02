@@ -1145,6 +1145,428 @@
     min-height: 32px;
 }
 
+.voltage-quality {
+    display: grid;
+    min-height: 0;
+    flex: 1 1 auto;
+    grid-template-columns: 220px minmax(0, 1fr);
+    overflow: hidden;
+    background: var(--gridvis-workspace);
+}
+
+.voltage-quality-sidebar {
+    min-width: 0;
+    padding: 12px;
+    overflow: auto;
+    border-right: 1px solid #c3cdd6;
+    background: #f4f7fa;
+}
+
+.voltage-quality-sidebar-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: var(--gridvis-text);
+    font-size: 12px;
+}
+
+.voltage-quality-sidebar-heading span {
+    color: var(--gridvis-muted);
+    font-size: 11px;
+}
+
+.voltage-quality-new {
+    width: 100%;
+    margin-bottom: 10px;
+    text-align: left;
+}
+
+.voltage-quality-calculation-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.voltage-quality-calculation {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 9px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--gridvis-text);
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+}
+
+.voltage-quality-calculation:hover,
+.voltage-quality-calculation.is-selected {
+    border-color: #9fb8d2;
+    background: #e7f0f8;
+}
+
+.voltage-quality-calculation strong {
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.voltage-quality-calculation small,
+.voltage-quality-empty-list {
+    color: var(--gridvis-muted);
+    font-size: 10px;
+}
+
+.voltage-quality-empty-list {
+    margin: 8px 2px;
+    line-height: 1.4;
+}
+
+.voltage-quality-main {
+    min-width: 0;
+    padding: 16px 18px 24px;
+    overflow: auto;
+}
+
+.voltage-quality-heading,
+.voltage-quality-section-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.voltage-quality-heading {
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.voltage-quality-heading h2 {
+    margin: 0;
+    color: var(--gridvis-text);
+    font-size: 18px;
+}
+
+.voltage-quality-heading p,
+.voltage-quality-section-heading p {
+    margin: 4px 0 0;
+    color: var(--gridvis-muted);
+    font-size: 11px;
+}
+
+.voltage-quality-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.voltage-quality-status {
+    color: #17663a;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.voltage-quality-status.is-saving {
+    color: #7b5a00;
+}
+
+.voltage-quality-status.is-error {
+    color: #b42318;
+    white-space: normal;
+}
+
+.voltage-quality-section {
+    margin-bottom: 18px;
+    padding: 12px;
+    border: 1px solid #c3cdd6;
+    background: #fff;
+}
+
+.voltage-quality-section h3 {
+    margin: 0;
+    color: var(--gridvis-text);
+    font-size: 13px;
+}
+
+.voltage-quality-input-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(130px, 1fr));
+    gap: 10px;
+    margin-top: 11px;
+}
+
+.voltage-quality-input-grid label {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--gridvis-text);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.voltage-quality-input-grid label > span {
+    position: relative;
+    display: block;
+}
+
+.voltage-quality-input-grid input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 31px 7px 8px;
+    border: 1px solid #9fb8d2;
+    border-radius: 2px;
+    background: #fff;
+    color: var(--gridvis-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.voltage-quality-input-grid em {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    color: var(--gridvis-muted);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 400;
+}
+
+.voltage-quality-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.voltage-quality-metrics > div {
+    padding: 9px 10px;
+    border: 1px solid #d3dce5;
+    background: #f8fafc;
+}
+
+.voltage-quality-metrics small {
+    display: block;
+    color: var(--gridvis-muted);
+    font-size: 10px;
+}
+
+.voltage-quality-metrics strong {
+    display: block;
+    margin-top: 3px;
+    color: var(--gridvis-text);
+    font-size: 16px;
+}
+
+.voltage-quality-section-heading {
+    align-items: center;
+    margin-bottom: 9px;
+}
+
+.voltage-quality-harmonics {
+    border: 1px solid #d3dce5;
+}
+
+.voltage-quality-harmonic-row {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr auto;
+    gap: 9px;
+    align-items: center;
+    padding: 7px 9px;
+    border-top: 1px solid #d3dce5;
+    color: var(--gridvis-text);
+    font-size: 12px;
+}
+
+.voltage-quality-harmonic-row:first-child {
+    border-top: 0;
+}
+
+.voltage-quality-harmonic-header {
+    background: #f4f7fa;
+    color: var(--gridvis-muted);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.voltage-quality-harmonic-row label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.voltage-quality-harmonic-order,
+.voltage-quality-harmonic-value,
+.voltage-quality-harmonic-unit {
+    box-sizing: border-box;
+    min-height: 29px;
+    padding: 5px 6px;
+    border: 1px solid #9fb8d2;
+    border-radius: 2px;
+    background: #fff;
+    color: var(--gridvis-text);
+    font: inherit;
+    font-size: 12px;
+}
+
+.voltage-quality-harmonic-order {
+    width: 48px;
+}
+
+.voltage-quality-current-editor {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.voltage-quality-harmonic-value {
+    width: 76px;
+}
+
+.voltage-quality-harmonic-unit {
+    width: 58px;
+}
+
+.voltage-quality-harmonic-share {
+    color: var(--gridvis-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.voltage-quality-remove-harmonic {
+    min-width: 28px;
+    padding: 4px 7px;
+    font-size: 16px;
+}
+
+.voltage-quality-harmonics-empty {
+    padding: 14px;
+    color: var(--gridvis-muted);
+    font-size: 11px;
+    text-align: center;
+}
+
+.voltage-quality-view-switch {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid #c3cdd6;
+    background: #f4f7fa;
+}
+
+.voltage-quality-view-switch button {
+    padding: 5px 8px;
+    border: 0;
+    background: transparent;
+    color: var(--gridvis-muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+}
+
+.voltage-quality-view-switch button[aria-pressed="true"] {
+    background: #fff;
+    color: var(--gridvis-blue-dark);
+    box-shadow: 0 1px 3px rgba(28, 57, 82, .18);
+}
+
+.voltage-quality-chart-wrap {
+    overflow: hidden;
+    padding: 8px 10px 5px;
+    border: 1px solid #d3dce5;
+    background: #fff;
+}
+
+.voltage-quality-chart-wrap svg {
+    display: block;
+    width: min(100%, 1600px);
+    height: auto;
+    margin: 0 auto;
+}
+
+.voltage-quality-chart-grid {
+    stroke: #d3dce5;
+    stroke-width: 1;
+}
+
+.voltage-quality-chart-zero,
+.voltage-quality-chart-axis {
+    stroke: var(--gridvis-muted);
+    stroke-width: 1;
+}
+
+.voltage-quality-chart-zero {
+    stroke-dasharray: 4 4;
+}
+
+.voltage-quality-chart-label {
+    fill: var(--gridvis-muted);
+    font-size: 11px;
+}
+
+.voltage-quality-chart-value {
+    fill: var(--gridvis-text);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.voltage-quality-ideal-line {
+    fill: none;
+    stroke: var(--gridvis-muted);
+    stroke-dasharray: 5 5;
+    stroke-width: 2;
+}
+
+.voltage-quality-result-line {
+    fill: none;
+    stroke: var(--gridvis-blue);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 3;
+}
+
+.voltage-quality-fundamental-bar {
+    fill: var(--gridvis-muted);
+    opacity: .7;
+}
+
+.voltage-quality-harmonic-bar {
+    fill: var(--gridvis-blue);
+}
+
+.voltage-quality-chart-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--gridvis-muted);
+    font-size: 10px;
+}
+
+.voltage-quality-chart-caption > span:last-child {
+    white-space: nowrap;
+}
+
+.voltage-quality-chart-caption i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin: 0 4px 0 10px;
+    border-radius: 50%;
+    vertical-align: middle;
+}
+
+.voltage-quality-legend-result { background: var(--gridvis-blue); }
+.voltage-quality-legend-ideal { background: var(--gridvis-muted); }
+
 @media (max-width: 900px) {
     .knowledge-toolbar {
         flex-wrap: wrap;
@@ -1168,6 +1590,59 @@
     .knowledge-tabs button {
         flex: 1 1 0;
         min-width: 0;
+    }
+
+    .voltage-quality {
+        display: block;
+        overflow: auto;
+    }
+
+    .voltage-quality-sidebar {
+        border-right: 0;
+        border-bottom: 1px solid #c3cdd6;
+    }
+
+    .voltage-quality-calculation-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    }
+
+    .voltage-quality-main {
+        padding: 14px 12px 20px;
+    }
+
+    .voltage-quality-heading,
+    .voltage-quality-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .voltage-quality-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .voltage-quality-input-grid,
+    .voltage-quality-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .voltage-quality-harmonic-row {
+        grid-template-columns: 1fr 1fr auto;
+    }
+
+    .voltage-quality-harmonic-header span:nth-child(3),
+    .voltage-quality-harmonic-row .voltage-quality-harmonic-share {
+        display: none;
+    }
+
+    .voltage-quality-chart-caption {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .voltage-quality-chart-caption > span:last-child {
+        white-space: normal;
     }
 
     #knowledge-search,

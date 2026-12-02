@@ -2,6 +2,28 @@
 
 Aquí se documentan todos los cambios importantes de ProjectBuilder.
 
+## 1.5.83 - 02.12.2026
+
+### Nuevo
+
+- FAQ y datos tecnicos ahora incluye una pestana de calidad de tension con
+  calculos trifasicos del transformador para corriente nominal, corriente de
+  cortocircuito e impedancia del transformador.
+- Los calculos de transformadores se pueden crear, cargar y duplicar con
+  Guardar como en el perfil de base de datos local activo. Los calculos
+  existentes se guardan automaticamente.
+- Las corrientes armonicas se pueden mantener por orden como valores absolutos
+  en A o relativos a la corriente fundamental I₁. Las nuevas filas seleccionan
+  el siguiente orden impar libre desde 3; los ordenes pares siguen disponibles
+  para introducirlos manualmente.
+- La tension resultante se puede mostrar como diagrama de barras o forma de
+  onda con una senal sinusoidal ideal para comparar.
+
+### Mejorado
+
+- Los diagramas conservan ahora su proporcion en ventanas muy anchas, por lo
+  que las barras y las etiquetas ya no se deforman.
+
 ## 1.5.82 - 23.11.2026
 
 ### Corregido

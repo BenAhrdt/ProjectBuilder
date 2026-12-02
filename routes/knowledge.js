@@ -101,6 +101,124 @@ function numericValue(value, fallback = 0) {
     return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+function voltageQualityDefaultHarmonics(rows) {
+    return rows.map(([order, value]) => ({ order, value, unit: "%" }));
+}
+
+function getVoltageQualityDefaults() {
+    const nominalCurrent = 630000 / (Math.sqrt(3) * 400);
+    return [
+        {
+            presetKey: "transformer-uk15",
+            name: "Trafo 15 % / 100 % Nennstrom",
+            ratedPowerKva: 630,
+            nominalVoltageV: 400,
+            shortCircuitVoltagePercent: 15,
+            fundamentalCurrentA: nominalCurrent,
+            phaseCurrentsA: null,
+            harmonics: voltageQualityDefaultHarmonics([[3, 5], [5, 3], [7, 3]])
+        },
+        {
+            presetKey: "transformer-uk5",
+            name: "Trafo 5 % / 100 % Nennstrom",
+            ratedPowerKva: 630,
+            nominalVoltageV: 400,
+            shortCircuitVoltagePercent: 5,
+            fundamentalCurrentA: nominalCurrent,
+            phaseCurrentsA: null,
+            harmonics: voltageQualityDefaultHarmonics([[3, 5], [5, 3], [7, 3]])
+        },
+        {
+            presetKey: "led-good",
+            name: "LED-Treiber gut / 10 A",
+            ratedPowerKva: 630,
+            nominalVoltageV: 400,
+            shortCircuitVoltagePercent: 6,
+            fundamentalCurrentA: 10,
+            phaseCurrentsA: null,
+            harmonics: voltageQualityDefaultHarmonics([
+                [3, 5], [5, 3], [7, 3], [9, 2], [11, 2], [13, 1], [15, 1]
+            ])
+        },
+        {
+            presetKey: "led-medium",
+            name: "LED-Treiber mittel / 10 A",
+            ratedPowerKva: 630,
+            nominalVoltageV: 400,
+            shortCircuitVoltagePercent: 6,
+            fundamentalCurrentA: 10,
+            phaseCurrentsA: null,
+            harmonics: voltageQualityDefaultHarmonics([
+                [3, 10], [5, 5], [7, 5], [9, 3], [11, 3], [13, 2], [15, 2]
+            ])
+        },
+        {
+            presetKey: "led-poor",
+            name: "LED-Treiber schlecht / 10 A",
+            ratedPowerKva: 630,
+            nominalVoltageV: 400,
+            shortCircuitVoltagePercent: 6,
+            fundamentalCurrentA: 10,
+            phaseCurrentsA: null,
+            harmonics: voltageQualityDefaultHarmonics([
+                [3, 20], [5, 10], [7, 7], [9, 5], [11, 3], [13, 3], [15, 3]
+            ])
+        },
+        {
+            presetKey: "unbalance-90-95-100",
+            name: "Unsymmetrie 90 / 95 / 100 %",
+            ratedPowerKva: 630,
+            nominalVoltageV: 400,
+            shortCircuitVoltagePercent: 6,
+            fundamentalCurrentA: nominalCurrent,
+            phaseCurrentsA: [nominalCurrent * 0.9, nominalCurrent * 0.95, nominalCurrent],
+            harmonics: voltageQualityDefaultHarmonics([[3, 5]])
+        }
+    ];
+}
+
+function ensureVoltageQualityDefaults(table) {
+    const defaults = getVoltageQualityDefaults();
+    const insert = table.prepare(`
+        INSERT INTO voltageQualityCalculations (
+            name, ratedPowerKva, nominalVoltageV, shortCircuitVoltagePercent,
+            fundamentalCurrentA, phaseCurrentsAJson, harmonicsJson, presetKey, createdAt, updatedAt
+        ) VALUES (
+            @name, @ratedPowerKva, @nominalVoltageV, @shortCircuitVoltagePercent,
+            @fundamentalCurrentA, @phaseCurrentsAJson, @harmonicsJson, @presetKey, @createdAt, @updatedAt
+        )
+    `);
+    const now = new Date().toISOString();
+    defaults.forEach(item => {
+        const existing = table.prepare(
+            "SELECT id FROM voltageQualityCalculations WHERE presetKey = ?"
+        ).get(item.presetKey);
+        if (existing) return;
+        insert.run({
+            ...item,
+            phaseCurrentsAJson: JSON.stringify(item.phaseCurrentsA || []),
+            harmonicsJson: JSON.stringify(item.harmonics),
+            createdAt: now,
+            updatedAt: now
+        });
+    });
+}
+
+function listVoltageQualityCalculations() {
+    const rows = database.voltageQualityCalculations.prepare(`
+        SELECT * FROM voltageQualityCalculations
+    `).all();
+    const defaultOrder = new Map(getVoltageQualityDefaults().map((item, index) => [item.presetKey, index]));
+    rows.sort((a, b) => {
+        const aDefault = defaultOrder.has(a.presetKey);
+        const bDefault = defaultOrder.has(b.presetKey);
+        if (aDefault !== bDefault) return aDefault ? -1 : 1;
+        if (aDefault) return defaultOrder.get(a.presetKey) - defaultOrder.get(b.presetKey);
+        return String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || Number(b.id) - Number(a.id);
+    });
+    return rows.map(serializeVoltageQualityCalculation);
+}
+
 function parseVoltageQualityHarmonics(value) {
     let rows = value;
     if (typeof value === "string") {
@@ -129,6 +247,29 @@ function parseVoltageQualityHarmonics(value) {
     });
 }
 
+function parseVoltageQualityPhaseCurrents(value) {
+    let rows = value;
+    if (rows === null || rows === undefined || rows === "") return null;
+    if (typeof rows === "string") {
+        try {
+            rows = JSON.parse(rows);
+        } catch {
+            rows = [];
+        }
+    }
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    if (rows.length !== 3) {
+        throw new Error("Die Einzelströme müssen für genau drei Phasen angegeben werden.");
+    }
+    return rows.map((row, index) => {
+        const current = numericValue(row, -1);
+        if (current < 0) {
+            throw new Error(`Der Grundschwingungsstrom für Phase ${index + 1} darf nicht negativ sein.`);
+        }
+        return Number(current.toFixed(6));
+    });
+}
+
 function getVoltageQualityPayload(body, existing = null) {
     const name = text(body?.name ?? existing?.name);
     const ratedPowerKva = numericValue(body?.ratedPowerKva ?? existing?.ratedPowerKva, 0);
@@ -151,6 +292,10 @@ function getVoltageQualityPayload(body, existing = null) {
     if (fundamentalCurrentA !== null && fundamentalCurrentA <= 0) {
         throw new Error("Der Grundschwingungsstrom muss größer als 0 sein.");
     }
+    const phaseCurrentsRaw = Object.prototype.hasOwnProperty.call(body || {}, "phaseCurrentsA")
+        ? body.phaseCurrentsA
+        : existing?.phaseCurrentsAJson ?? null;
+    const phaseCurrentsA = parseVoltageQualityPhaseCurrents(phaseCurrentsRaw);
     const harmonics = parseVoltageQualityHarmonics(body?.harmonics ?? existing?.harmonicsJson ?? []);
     return {
         name,
@@ -158,6 +303,7 @@ function getVoltageQualityPayload(body, existing = null) {
         nominalVoltageV,
         shortCircuitVoltagePercent,
         fundamentalCurrentA,
+        phaseCurrentsA,
         harmonics
     };
 }
@@ -166,12 +312,14 @@ function serializeVoltageQualityCalculation(row) {
     return {
         id: Number(row.id),
         name: row.name,
+        presetKey: row.presetKey || null,
         ratedPowerKva: Number(row.ratedPowerKva),
         nominalVoltageV: Number(row.nominalVoltageV),
         shortCircuitVoltagePercent: Number(row.shortCircuitVoltagePercent),
         fundamentalCurrentA: row.fundamentalCurrentA === null || row.fundamentalCurrentA === undefined
             ? null
             : Number(row.fundamentalCurrentA),
+        phaseCurrentsA: parseVoltageQualityPhaseCurrents(row.phaseCurrentsAJson),
         harmonics: parseVoltageQualityHarmonics(row.harmonicsJson),
         createdAt: row.createdAt,
         updatedAt: row.updatedAt
@@ -1137,11 +1285,41 @@ router.get("/archive", (req, res) => {
 });
 
 router.get("/voltage-quality/calculations", (req, res) => {
-    const rows = database.voltageQualityCalculations.prepare(`
-        SELECT * FROM voltageQualityCalculations
-        ORDER BY datetime(updatedAt) DESC, id DESC
-    `).all();
-    res.json(rows.map(serializeVoltageQualityCalculation));
+    ensureVoltageQualityDefaults(database.voltageQualityCalculations);
+    res.json(listVoltageQualityCalculations());
+});
+
+router.post("/voltage-quality/calculations/reset-defaults", (req, res) => {
+    try {
+        const table = database.voltageQualityCalculations;
+        const defaults = getVoltageQualityDefaults();
+        const reset = table.transaction(() => {
+            ensureVoltageQualityDefaults(table);
+            const update = table.prepare(`
+                UPDATE voltageQualityCalculations SET
+                    name = @name,
+                    ratedPowerKva = @ratedPowerKva,
+                    nominalVoltageV = @nominalVoltageV,
+                    shortCircuitVoltagePercent = @shortCircuitVoltagePercent,
+                    fundamentalCurrentA = @fundamentalCurrentA,
+                    phaseCurrentsAJson = @phaseCurrentsAJson,
+                    harmonicsJson = @harmonicsJson,
+                    updatedAt = @updatedAt
+                WHERE presetKey = @presetKey
+            `);
+            const now = new Date().toISOString();
+            defaults.forEach(item => update.run({
+                ...item,
+                phaseCurrentsAJson: JSON.stringify(item.phaseCurrentsA || []),
+                harmonicsJson: JSON.stringify(item.harmonics),
+                updatedAt: now
+            }));
+        });
+        reset();
+        res.json({ success: true, calculations: listVoltageQualityCalculations() });
+    } catch (error) {
+        res.status(400).json({ success: false, error: error.message || "Standards konnten nicht wiederhergestellt werden." });
+    }
 });
 
 router.post("/voltage-quality/calculations", (req, res) => {
@@ -1151,14 +1329,16 @@ router.post("/voltage-quality/calculations", (req, res) => {
         const result = database.voltageQualityCalculations.prepare(`
             INSERT INTO voltageQualityCalculations (
                 name, ratedPowerKva, nominalVoltageV, shortCircuitVoltagePercent,
-                fundamentalCurrentA, harmonicsJson, createdAt, updatedAt
+                fundamentalCurrentA, phaseCurrentsAJson, harmonicsJson, presetKey, createdAt, updatedAt
             ) VALUES (
                 @name, @ratedPowerKva, @nominalVoltageV, @shortCircuitVoltagePercent,
-                @fundamentalCurrentA, @harmonicsJson, @createdAt, @updatedAt
+                @fundamentalCurrentA, @phaseCurrentsAJson, @harmonicsJson, @presetKey, @createdAt, @updatedAt
             )
         `).run({
             ...payload,
+            phaseCurrentsAJson: JSON.stringify(payload.phaseCurrentsA || []),
             harmonicsJson: JSON.stringify(payload.harmonics),
+            presetKey: null,
             createdAt: now,
             updatedAt: now
         });
@@ -1168,6 +1348,25 @@ router.post("/voltage-quality/calculations", (req, res) => {
         res.status(201).json({ success: true, calculation: serializeVoltageQualityCalculation(calculation) });
     } catch (error) {
         res.status(400).json({ success: false, error: error.message || "Trafoberechnung konnte nicht angelegt werden." });
+    }
+});
+
+router.delete("/voltage-quality/calculations/:id", (req, res) => {
+    try {
+        const id = numericValue(req.params.id, 0);
+        const existing = database.voltageQualityCalculations.prepare(
+            "SELECT * FROM voltageQualityCalculations WHERE id = ?"
+        ).get(id);
+        if (!existing) return res.status(404).json({ success: false, error: "Trafoberechnung wurde nicht gefunden." });
+        if (existing.presetKey) {
+            return res.status(400).json({ success: false, error: "Standardberechnungen können nicht gelöscht werden." });
+        }
+        database.voltageQualityCalculations.prepare(
+            "DELETE FROM voltageQualityCalculations WHERE id = ?"
+        ).run(id);
+        res.json({ success: true, deletedId: id });
+    } catch (error) {
+        res.status(400).json({ success: false, error: error.message || "Trafoberechnung konnte nicht gelöscht werden." });
     }
 });
 
@@ -1187,12 +1386,14 @@ router.put("/voltage-quality/calculations/:id", (req, res) => {
                 nominalVoltageV = @nominalVoltageV,
                 shortCircuitVoltagePercent = @shortCircuitVoltagePercent,
                 fundamentalCurrentA = @fundamentalCurrentA,
+                phaseCurrentsAJson = @phaseCurrentsAJson,
                 harmonicsJson = @harmonicsJson,
                 updatedAt = @updatedAt
             WHERE id = @id
         `).run({
             ...payload,
             id,
+            phaseCurrentsAJson: JSON.stringify(payload.phaseCurrentsA || []),
             harmonicsJson: JSON.stringify(payload.harmonics),
             updatedAt
         });

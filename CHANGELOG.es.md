@@ -2,6 +2,27 @@
 
 Aquí se documentan todos los cambios importantes de ProjectBuilder.
 
+## 1.5.85 - 02.12.2026
+
+### Nuevo
+
+- La vista ahora se llama “Calidad de tension / distribucion de corriente” y
+  muestra las corrientes RMS resultantes de L1, L2, L3 y el neutro.
+- El calculo de la corriente del neutro utiliza ahora la suma fasorial de la
+  fundamental y de todos los armonicos introducidos, por lo que tambien incluye
+  las corrientes fundamentales desequilibradas.
+- Se proporcionan automaticamente seis perfiles estandar para transformadores,
+  controladores LED y escenarios de desequilibrio.
+
+### Mejorado
+
+- Las corrientes fundamentales se pueden introducir por separado para L1, L2 y
+  L3. Los campos y la indicacion se ocultan cuando se desactiva esta opcion.
+- Los perfiles estandar se agrupan en una seccion desplegable y se pueden
+  restaurar con “Restablecer estandares”.
+- Los perfiles propios se pueden eliminar con “×”; los perfiles estandar quedan
+  protegidos. Al seleccionar un perfil estandar, la seccion permanece abierta.
+
 ## 1.5.84 - 02.12.2026
 
 ### Nuevo

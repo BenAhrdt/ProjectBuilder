@@ -24,6 +24,7 @@ let activeComparisonArticleInfoCard = null;
 let activeVoltageQualityCalculationId = null;
 let voltageQualityDraft = createDefaultVoltageQualityCalculation();
 let voltageQualityChartMode = "waveform";
+let voltageQualityStandardProfilesOpen = false;
 let voltageQualityAutosaveTimer = null;
 let voltageQualitySaveQueue = Promise.resolve();
 
@@ -182,6 +183,7 @@ function createDefaultVoltageQualityCalculation() {
         nominalVoltageV: 400,
         shortCircuitVoltagePercent: 15,
         fundamentalCurrentA: null,
+        phaseCurrentsA: null,
         harmonics: [{ order: 3, value: 5, unit: "%" }]
     };
 }
@@ -196,7 +198,10 @@ function cloneVoltageQualityCalculation(calculation) {
                 value: Number(row.value) || 0,
                 unit: row.unit === "%" ? "%" : "A"
             }))
-            : []
+            : [],
+        phaseCurrentsA: Array.isArray(calculation?.phaseCurrentsA) && calculation.phaseCurrentsA.length === 3
+            ? calculation.phaseCurrentsA.map(value => Math.max(0, Number(value) || 0))
+            : null
     };
 }
 
@@ -222,6 +227,22 @@ function renderVoltageQualityView() {
     const selectedId = Number(activeVoltageQualityCalculationId || 0);
     const draft = cloneVoltageQualityCalculation(voltageQualityDraft);
     const currentName = draft.name || i18n.t("knowledge.voltageQualityNew");
+    const hasIndividualPhaseCurrents = Array.isArray(draft.phaseCurrentsA) && draft.phaseCurrentsA.length === 3;
+    const phaseCurrentFallback = voltageQualityReferenceCurrent(draft);
+    const phaseCurrentInputs = hasIndividualPhaseCurrents
+        ? draft.phaseCurrentsA
+        : [phaseCurrentFallback, phaseCurrentFallback, phaseCurrentFallback];
+    const standardCalculations = voltageQualityCalculations.filter(calculation => Boolean(calculation.presetKey));
+    const customCalculations = voltageQualityCalculations.filter(calculation => !calculation.presetKey);
+    const renderCalculationItem = calculation => `
+        <div class="voltage-quality-calculation-item">
+            <button type="button" class="voltage-quality-calculation ${Number(calculation.id) === selectedId ? "is-selected" : ""}" data-voltage-quality-load="${escapeHtml(calculation.id)}">
+                <strong>${escapeHtml(calculation.name)}</strong>
+                <small>${formatVoltageQualityNumber(calculation.ratedPowerKva, 0)} kVA · ${formatVoltageQualityNumber(calculation.nominalVoltageV, 0)} V</small>
+            </button>
+            ${calculation.presetKey ? "" : `<button type="button" class="voltage-quality-delete-calculation" data-voltage-quality-delete="${escapeHtml(calculation.id)}" aria-label="${escapeHtml(i18n.t("knowledge.voltageQualityDeleteCalculation"))}" title="${escapeHtml(i18n.t("knowledge.voltageQualityDeleteCalculation"))}">×</button>`}
+        </div>
+    `;
     return `
         <section class="voltage-quality" aria-labelledby="voltage-quality-title">
             <aside class="voltage-quality-sidebar" aria-label="${escapeHtml(i18n.t("knowledge.voltageQualityCalculations"))}">
@@ -233,14 +254,27 @@ function renderVoltageQualityView() {
                     + ${escapeHtml(i18n.t("knowledge.voltageQualityNew"))}
                 </button>
                 <div class="voltage-quality-calculation-list">
-                    ${voltageQualityCalculations.length
-                        ? voltageQualityCalculations.map(calculation => `
-                            <button type="button" class="voltage-quality-calculation ${Number(calculation.id) === selectedId ? "is-selected" : ""}" data-voltage-quality-load="${escapeHtml(calculation.id)}">
-                                <strong>${escapeHtml(calculation.name)}</strong>
-                                <small>${formatVoltageQualityNumber(calculation.ratedPowerKva, 0)} kVA · ${formatVoltageQualityNumber(calculation.nominalVoltageV, 0)} V</small>
+                    ${standardCalculations.length
+                        ? `<details class="voltage-quality-profile-group voltage-quality-standard-profiles" ${voltageQualityStandardProfilesOpen ? "open" : ""}>
+                            <summary>
+                                <span>${escapeHtml(i18n.t("knowledge.voltageQualityStandardProfiles"))}</span>
+                                <span>${standardCalculations.length}</span>
+                            </summary>
+                            <div class="voltage-quality-profile-group-list">${standardCalculations.map(renderCalculationItem).join("")}</div>
+                            <button id="voltage-quality-reset-defaults" type="button" class="knowledge-secondary voltage-quality-reset-defaults">
+                                ↻ ${escapeHtml(i18n.t("knowledge.voltageQualityResetDefaults"))}
                             </button>
-                        `).join("")
-                        : `<p class="voltage-quality-empty-list">${escapeHtml(i18n.t("knowledge.voltageQualityNoCalculations"))}</p>`}
+                        </details>`
+                        : ""}
+                    ${customCalculations.length
+                        ? `<section class="voltage-quality-profile-group voltage-quality-custom-profiles">
+                            <h3 class="voltage-quality-profile-group-heading">${escapeHtml(i18n.t("knowledge.voltageQualityCustomProfiles"))}</h3>
+                            <div class="voltage-quality-profile-group-list">${customCalculations.map(renderCalculationItem).join("")}</div>
+                        </section>`
+                        : ""}
+                    ${!customCalculations.length && !standardCalculations.length
+                        ? `<p class="voltage-quality-empty-list">${escapeHtml(i18n.t("knowledge.voltageQualityNoCalculations"))}</p>`
+                        : ""}
                 </div>
             </aside>
             <div class="voltage-quality-main">
@@ -257,19 +291,28 @@ function renderVoltageQualityView() {
                     </div>
                 </div>
 
-                <section class="voltage-quality-section" aria-labelledby="voltage-quality-transformer-heading">
+                <section class="voltage-quality-section voltage-quality-transformer-section" aria-labelledby="voltage-quality-transformer-heading">
                     <h3 id="voltage-quality-transformer-heading">${escapeHtml(i18n.t("knowledge.voltageQualityTransformerData"))}</h3>
                     <div class="voltage-quality-input-grid">
                         <label><span class="voltage-quality-field-label">${escapeHtml(i18n.t("knowledge.voltageQualityRatedPower"))}</span><span class="voltage-quality-input-wrap"><input id="voltage-quality-rated-power" type="number" min="0" step="any" value="${escapeHtml(draft.ratedPowerKva)}"><em>kVA</em></span></label>
                         <label><span class="voltage-quality-field-label">${escapeHtml(i18n.t("knowledge.voltageQualityNominalVoltage"))}</span><span class="voltage-quality-input-wrap"><input id="voltage-quality-nominal-voltage" type="number" min="0" step="any" value="${escapeHtml(draft.nominalVoltageV)}"><em>V</em></span></label>
                         <label><span class="voltage-quality-field-label">${escapeHtml(i18n.t("knowledge.voltageQualityShortCircuitVoltage"))}</span><span class="voltage-quality-input-wrap"><input id="voltage-quality-short-circuit-voltage" type="number" min="0.01" max="99.99" step="any" value="${escapeHtml(draft.shortCircuitVoltagePercent)}"><em>%</em></span></label>
-                        <label><span class="voltage-quality-field-label">${renderVoltageQualityLabel("knowledge.voltageQualityFundamentalCurrent")}</span><span class="voltage-quality-input-wrap"><input id="voltage-quality-fundamental-current" type="number" min="0" step="any" value="${escapeHtml(draft.fundamentalCurrentA || voltageQualityNominalCurrent(draft).toFixed(2))}"><em>A</em></span></label>
                     </div>
-                    <p class="voltage-quality-current-hint">${renderVoltageQualityLabel("knowledge.voltageQualityFundamentalCurrentHint")}</p>
+                    <p class="voltage-quality-current-hint" ${hasIndividualPhaseCurrents ? "hidden" : ""}>${renderVoltageQualityLabel("knowledge.voltageQualityFundamentalCurrentHint")}</p>
+                    <div class="voltage-quality-phase-toggle"><input id="voltage-quality-individual-phases" type="checkbox" aria-label="${escapeHtml(i18n.t("knowledge.voltageQualityIndividualPhaseCurrents"))}" ${hasIndividualPhaseCurrents ? "checked" : ""}><span>${escapeHtml(i18n.t("knowledge.voltageQualityIndividualPhaseCurrents"))}</span></div>
+                    <div id="voltage-quality-phase-inputs" class="voltage-quality-phase-inputs" ${hasIndividualPhaseCurrents ? "" : "hidden"}>
+                        ${phaseCurrentInputs.map((value, index) => `
+                            <label><span class="voltage-quality-field-label">${renderVoltageQualityLabel(`knowledge.voltageQualityPhase${index + 1}`)}</span><span class="voltage-quality-input-wrap"><input id="voltage-quality-phase-current-${index + 1}" type="number" min="0" step="any" value="${escapeHtml(value)}"><em>A</em></span></label>
+                        `).join("")}
+                    </div>
+                    <p class="voltage-quality-phase-hint" ${hasIndividualPhaseCurrents ? "" : "hidden"}>${escapeHtml(i18n.t("knowledge.voltageQualityIndividualPhaseCurrentsHint"))}</p>
                     <div class="voltage-quality-metrics" aria-label="${escapeHtml(i18n.t("knowledge.voltageQualityCalculatedValues"))}">
                         <div><small>${escapeHtml(i18n.t("knowledge.voltageQualityNominalCurrent"))}</small><strong id="voltage-quality-nominal-current">–</strong></div>
                         <div><small>${escapeHtml(i18n.t("knowledge.voltageQualityShortCircuitCurrent"))}</small><strong id="voltage-quality-short-circuit-current">–</strong></div>
                         <div><small>${escapeHtml(i18n.t("knowledge.voltageQualityImpedance"))}</small><strong id="voltage-quality-impedance">–</strong></div>
+                    </div>
+                    <div class="voltage-quality-input-grid voltage-quality-current-input-grid" ${hasIndividualPhaseCurrents ? "hidden" : ""}>
+                        <label><span class="voltage-quality-field-label">${renderVoltageQualityLabel("knowledge.voltageQualityFundamentalCurrent")}</span><span class="voltage-quality-input-wrap"><input id="voltage-quality-fundamental-current" type="number" min="0" step="any" value="${escapeHtml(draft.fundamentalCurrentA || voltageQualityNominalCurrent(draft).toFixed(2))}" ${hasIndividualPhaseCurrents ? "disabled" : ""}><em>A</em></span></label>
                     </div>
                 </section>
 
@@ -294,14 +337,42 @@ function renderVoltageQualityView() {
                             <button id="voltage-quality-waveform" type="button" aria-pressed="${voltageQualityChartMode === "waveform"}">${escapeHtml(i18n.t("knowledge.voltageQualityWaveform"))}</button>
                         </div>
                     </div>
-                    <div class="voltage-quality-chart-wrap">
-                        <svg id="voltage-quality-chart" role="img" aria-labelledby="voltage-quality-chart-title voltage-quality-chart-description" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid meet">
-                            <title id="voltage-quality-chart-title">${escapeHtml(i18n.t("knowledge.voltageQualityChartTitle"))}</title>
-                            <desc id="voltage-quality-chart-description">${escapeHtml(i18n.t("knowledge.voltageQualityChartDescription"))}</desc>
-                        </svg>
-                        <div class="voltage-quality-chart-caption">
-                            <span id="voltage-quality-chart-caption"></span>
-                            <span><i class="voltage-quality-legend-result"></i>${escapeHtml(i18n.t("knowledge.voltageQualityResulting"))} <i class="voltage-quality-legend-ideal"></i>${escapeHtml(i18n.t("knowledge.voltageQualityIdeal"))}</span>
+                    <div class="voltage-quality-result-layout">
+                        <div class="voltage-quality-current-results">
+                            <h4>${escapeHtml(i18n.t("knowledge.voltageQualityCurrentRms"))}</h4>
+                            <div class="voltage-quality-current-list">
+                                <div class="voltage-quality-current-row voltage-quality-current-row-l1">
+                                    <span class="voltage-quality-current-color" aria-hidden="true"></span>
+                                    <span class="voltage-quality-current-label"><strong>${escapeHtml(i18n.t("knowledge.voltageQualityL1"))}</strong><small>${escapeHtml(i18n.t("knowledge.voltageQualityL1Description"))}</small></span>
+                                    <strong id="voltage-quality-phase-rms-1" class="voltage-quality-current-value">–</strong>
+                                </div>
+                                <div class="voltage-quality-current-row voltage-quality-current-row-l2">
+                                    <span class="voltage-quality-current-color" aria-hidden="true"></span>
+                                    <span class="voltage-quality-current-label"><strong>${escapeHtml(i18n.t("knowledge.voltageQualityL2"))}</strong><small>${escapeHtml(i18n.t("knowledge.voltageQualityL2Description"))}</small></span>
+                                    <strong id="voltage-quality-phase-rms-2" class="voltage-quality-current-value">–</strong>
+                                </div>
+                                <div class="voltage-quality-current-row voltage-quality-current-row-l3">
+                                    <span class="voltage-quality-current-color" aria-hidden="true"></span>
+                                    <span class="voltage-quality-current-label"><strong>${escapeHtml(i18n.t("knowledge.voltageQualityL3"))}</strong><small>${escapeHtml(i18n.t("knowledge.voltageQualityL3Description"))}</small></span>
+                                    <strong id="voltage-quality-phase-rms-3" class="voltage-quality-current-value">–</strong>
+                                </div>
+                                <div class="voltage-quality-current-row voltage-quality-current-row-neutral">
+                                    <span class="voltage-quality-current-color" aria-hidden="true"></span>
+                                    <span class="voltage-quality-current-label"><strong>${escapeHtml(i18n.t("knowledge.voltageQualityNeutral"))}</strong><small>${escapeHtml(i18n.t("knowledge.voltageQualityNeutralDescription"))}</small></span>
+                                    <strong id="voltage-quality-neutral-current" class="voltage-quality-current-value">–</strong>
+                                </div>
+                            </div>
+                            <p>${escapeHtml(i18n.t("knowledge.voltageQualityNeutralCurrentHint"))}</p>
+                        </div>
+                        <div class="voltage-quality-chart-wrap">
+                            <svg id="voltage-quality-chart" role="img" aria-labelledby="voltage-quality-chart-title voltage-quality-chart-description" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid meet">
+                                <title id="voltage-quality-chart-title">${escapeHtml(i18n.t("knowledge.voltageQualityChartTitle"))}</title>
+                                <desc id="voltage-quality-chart-description">${escapeHtml(i18n.t("knowledge.voltageQualityChartDescription"))}</desc>
+                            </svg>
+                            <div class="voltage-quality-chart-caption">
+                                <span id="voltage-quality-chart-caption"></span>
+                                <span><i class="voltage-quality-legend-result"></i>${escapeHtml(i18n.t("knowledge.voltageQualityResulting"))} <i class="voltage-quality-legend-ideal"></i>${escapeHtml(i18n.t("knowledge.voltageQualityIdeal"))}</span>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -335,6 +406,11 @@ function renderVoltageQualityHarmonicRows(harmonics) {
 function getVoltageQualityFormValues() {
     const read = id => Number(document.getElementById(id)?.value || 0);
     const harmonicRows = [...document.querySelectorAll(".voltage-quality-harmonic-row:not(.voltage-quality-harmonic-header)")];
+    const individualPhases = document.getElementById("voltage-quality-individual-phases")?.checked === true;
+    const fundamentalCurrentControl = document.getElementById("voltage-quality-fundamental-current");
+    const fundamentalCurrentA = fundamentalCurrentControl
+        ? read("voltage-quality-fundamental-current")
+        : Number(voltageQualityDraft.fundamentalCurrentA) || voltageQualityNominalCurrent(voltageQualityDraft);
     const harmonics = harmonicRows.map(row => ({
         order: Math.round(Number(row.querySelector(".voltage-quality-harmonic-order")?.value || 0)),
         value: Number(row.querySelector(".voltage-quality-harmonic-value")?.value || 0),
@@ -345,7 +421,10 @@ function getVoltageQualityFormValues() {
         ratedPowerKva: read("voltage-quality-rated-power"),
         nominalVoltageV: read("voltage-quality-nominal-voltage"),
         shortCircuitVoltagePercent: read("voltage-quality-short-circuit-voltage"),
-        fundamentalCurrentA: read("voltage-quality-fundamental-current"),
+        fundamentalCurrentA,
+        phaseCurrentsA: individualPhases
+            ? [1, 2, 3].map(index => read(`voltage-quality-phase-current-${index}`))
+            : null,
         harmonics: normalizeVoltageQualityHarmonicOrders(harmonics)
     };
 }
@@ -380,19 +459,58 @@ function getVoltageQualityDerivedValues(calculation = voltageQualityDraft) {
         ? Number(calculation.shortCircuitVoltagePercent) / 100
             * (Number(calculation.nominalVoltageV) ** 2 / (Number(calculation.ratedPowerKva) * 1000))
         : 0;
-    const referenceCurrent = voltageQualityReferenceCurrent(calculation);
+    const configuredReferenceCurrent = voltageQualityReferenceCurrent(calculation);
+    const phaseFundamentalCurrents = Array.isArray(calculation.phaseCurrentsA) && calculation.phaseCurrentsA.length === 3
+        ? calculation.phaseCurrentsA.map(value => Math.max(0, Number(value) || 0))
+        : [configuredReferenceCurrent, configuredReferenceCurrent, configuredReferenceCurrent];
+    const referenceCurrent = phaseFundamentalCurrents.reduce((sum, value) => sum + value, 0) / phaseFundamentalCurrents.length;
     const voltageHarmonics = calculation.harmonics.map(harmonic => {
-        const current = harmonic.unit === "%"
-            ? referenceCurrent * Number(harmonic.value) / 100
-            : Number(harmonic.value);
+        const phaseCurrents = phaseFundamentalCurrents.map(phaseCurrent => harmonic.unit === "%"
+            ? phaseCurrent * Number(harmonic.value) / 100
+            : Number(harmonic.value));
+        const current = phaseCurrents.reduce((sum, value) => sum + value, 0) / phaseCurrents.length;
         return {
             ...harmonic,
+            phaseCurrents,
             current,
             share: referenceCurrent > 0 ? current / referenceCurrent * 100 : 0,
             voltage: current * Number(harmonic.order) * impedance
         };
     });
-    return { nominalCurrent, shortCircuitCurrent, impedance, referenceCurrent, voltageHarmonics };
+    const phaseRmsCurrents = phaseFundamentalCurrents.map((phaseCurrent, phaseIndex) => Math.sqrt(
+        phaseCurrent ** 2
+        + voltageHarmonics.reduce((sum, harmonic) => sum + harmonic.phaseCurrents[phaseIndex] ** 2, 0)
+    ));
+    const phaseAngles = [0, -2 * Math.PI / 3, 2 * Math.PI / 3];
+    const neutralCurrentForComponents = components => Math.sqrt(components.reduce((sum, component) => {
+        const harmonicOrder = Number(component.order);
+        const phasor = component.phaseCurrents.reduce((result, current, phaseIndex) => {
+            const phaseAngle = harmonicOrder * phaseAngles[phaseIndex];
+            return {
+                real: result.real + current * Math.cos(phaseAngle),
+                imaginary: result.imaginary + current * Math.sin(phaseAngle)
+            };
+        }, { real: 0, imaginary: 0 });
+        return sum + phasor.real ** 2 + phasor.imaginary ** 2;
+    }, 0));
+    const neutralFundamentalCurrent = neutralCurrentForComponents([{
+        order: 1,
+        phaseCurrents: phaseFundamentalCurrents
+    }]);
+    const neutralHarmonicCurrent = neutralCurrentForComponents(voltageHarmonics);
+    const neutralCurrent = Math.sqrt(neutralFundamentalCurrent ** 2 + neutralHarmonicCurrent ** 2);
+    return {
+        nominalCurrent,
+        shortCircuitCurrent,
+        impedance,
+        referenceCurrent,
+        phaseFundamentalCurrents,
+        phaseRmsCurrents,
+        neutralFundamentalCurrent,
+        neutralHarmonicCurrent,
+        neutralCurrent,
+        voltageHarmonics
+    };
 }
 
 function updateVoltageQualityMetrics() {
@@ -404,6 +522,10 @@ function updateVoltageQualityMetrics() {
     set("voltage-quality-nominal-current", `${formatVoltageQualityNumber(values.nominalCurrent, 1)} A`);
     set("voltage-quality-short-circuit-current", `${formatVoltageQualityNumber(values.shortCircuitCurrent / 1000, 1)} kA`);
     set("voltage-quality-impedance", `${formatVoltageQualityNumber(values.impedance * 1000, 1)} mΩ`);
+    values.phaseRmsCurrents.forEach((current, index) => {
+        set(`voltage-quality-phase-rms-${index + 1}`, `${formatVoltageQualityNumber(current, 1)} A`);
+    });
+    set("voltage-quality-neutral-current", `${formatVoltageQualityNumber(values.neutralCurrent, 1)} A`);
     document.querySelectorAll(".voltage-quality-harmonic-row:not(.voltage-quality-harmonic-header)").forEach(row => {
         const index = Number(row.dataset.voltageQualityHarmonicIndex);
         const harmonic = values.voltageHarmonics[index];
@@ -523,6 +645,9 @@ function voltageQualityPayload() {
         nominalVoltageV: Number(voltageQualityDraft.nominalVoltageV),
         shortCircuitVoltagePercent: Number(voltageQualityDraft.shortCircuitVoltagePercent),
         fundamentalCurrentA: Number(voltageQualityDraft.fundamentalCurrentA) || null,
+        phaseCurrentsA: Array.isArray(voltageQualityDraft.phaseCurrentsA)
+            ? voltageQualityDraft.phaseCurrentsA.map(value => Number(value) || 0)
+            : null,
         harmonics: voltageQualityDraft.harmonics
     };
 }
@@ -592,9 +717,31 @@ function bindVoltageQualityControls() {
         "voltage-quality-rated-power",
         "voltage-quality-nominal-voltage",
         "voltage-quality-short-circuit-voltage",
-        "voltage-quality-fundamental-current"
+        "voltage-quality-fundamental-current",
+        "voltage-quality-phase-current-1",
+        "voltage-quality-phase-current-2",
+        "voltage-quality-phase-current-3"
     ];
     fieldIds.forEach(id => document.getElementById(id)?.addEventListener("input", handleVoltageQualityInput));
+    document.getElementById("voltage-quality-individual-phases")?.addEventListener("change", event => {
+        const previous = cloneVoltageQualityCalculation(voltageQualityDraft);
+        const next = getVoltageQualityFormValues();
+        const fallback = voltageQualityReferenceCurrent(previous);
+        const phaseCurrents = Array.isArray(previous.phaseCurrentsA)
+            ? previous.phaseCurrentsA
+            : [fallback, fallback, fallback];
+        if (event.target.checked) {
+            next.phaseCurrentsA = phaseCurrents;
+        } else {
+            next.fundamentalCurrentA = Number(previous.fundamentalCurrentA) > 0
+                ? Number(previous.fundamentalCurrentA)
+                : fallback;
+            next.phaseCurrentsA = null;
+        }
+        voltageQualityDraft = next;
+        renderViewContent();
+        scheduleVoltageQualityAutosave();
+    });
     bindVoltageQualityHarmonicRows();
     document.getElementById("voltage-quality-add-harmonic")?.addEventListener("click", () => {
         voltageQualityDraft = getVoltageQualityFormValues();
@@ -620,11 +767,67 @@ function bindVoltageQualityControls() {
             renderViewContent();
         });
     });
+    document.querySelector(".voltage-quality-standard-profiles")?.addEventListener("toggle", event => {
+        voltageQualityStandardProfilesOpen = event.currentTarget.open;
+    });
+    document.querySelectorAll("[data-voltage-quality-delete]").forEach(button => {
+        button.addEventListener("click", async event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const id = Number(button.dataset.voltageQualityDelete || 0);
+            const calculation = voltageQualityCalculations.find(item => Number(item.id) === id);
+            if (!calculation || calculation.presetKey) return;
+            const confirmed = await showConfirm(i18n.t("knowledge.voltageQualityDeleteCalculationPrompt"), {
+                title: i18n.t("knowledge.voltageQualityDeleteCalculation")
+            });
+            if (!confirmed) return;
+            window.clearTimeout(voltageQualityAutosaveTimer);
+            try {
+                const response = await fetch(`/api/knowledge/voltage-quality/calculations/${encodeURIComponent(id)}`, {
+                    method: "DELETE"
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.error || i18n.t("knowledge.voltageQualitySaveFailed"));
+                voltageQualityCalculations = voltageQualityCalculations.filter(item => Number(item.id) !== id);
+                if (Number(activeVoltageQualityCalculationId) === id) {
+                    const next = voltageQualityCalculations[0] || null;
+                    activeVoltageQualityCalculationId = next ? Number(next.id) : null;
+                    voltageQualityDraft = next ? cloneVoltageQualityCalculation(next) : createDefaultVoltageQualityCalculation();
+                }
+                renderViewContent();
+                setVoltageQualityStatus(i18n.t("knowledge.voltageQualityDeleted"));
+            } catch (error) {
+                setVoltageQualityStatus(error.message || i18n.t("knowledge.voltageQualitySaveFailed"), "error");
+            }
+        });
+    });
     document.getElementById("voltage-quality-new")?.addEventListener("click", () => {
         window.clearTimeout(voltageQualityAutosaveTimer);
         activeVoltageQualityCalculationId = null;
         voltageQualityDraft = createDefaultVoltageQualityCalculation();
         renderViewContent();
+    });
+    document.getElementById("voltage-quality-reset-defaults")?.addEventListener("click", async () => {
+        const confirmed = await showConfirm(i18n.t("knowledge.voltageQualityResetDefaultsPrompt"), {
+            title: i18n.t("knowledge.voltageQualityResetDefaults")
+        });
+        if (!confirmed) return;
+        setVoltageQualityStatus(i18n.t("knowledge.voltageQualitySaving"), "saving");
+        try {
+            const response = await fetch("/api/knowledge/voltage-quality/calculations/reset-defaults", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" }
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.error || i18n.t("knowledge.voltageQualitySaveFailed"));
+            voltageQualityCalculations = Array.isArray(result.calculations) ? result.calculations : [];
+            const active = voltageQualityCalculations.find(item => Number(item.id) === Number(activeVoltageQualityCalculationId));
+            if (active) voltageQualityDraft = cloneVoltageQualityCalculation(active);
+            renderViewContent();
+            setVoltageQualityStatus(i18n.t("knowledge.voltageQualityDefaultsReset"));
+        } catch (error) {
+            setVoltageQualityStatus(error.message || i18n.t("knowledge.voltageQualitySaveFailed"), "error");
+        }
     });
     document.getElementById("voltage-quality-save-as")?.addEventListener("click", async () => {
         const name = await showPrompt(i18n.t("knowledge.voltageQualitySaveAsPrompt"), {

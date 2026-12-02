@@ -72,13 +72,16 @@ function initializeKnowledge(database) {
             nominalVoltageV REAL NOT NULL,
             shortCircuitVoltagePercent REAL NOT NULL,
             fundamentalCurrentA REAL,
+            phaseCurrentsAJson TEXT NOT NULL DEFAULT '[]',
             harmonicsJson TEXT NOT NULL DEFAULT '[]',
+            presetKey TEXT,
             createdAt TEXT NOT NULL,
             updatedAt TEXT NOT NULL
         );
 
         CREATE INDEX IF NOT EXISTS voltageQualityCalculationsUpdatedIndex
         ON voltageQualityCalculations(updatedAt, id);
+
     `);
 
     const faqColumns = new Set(database.prepare("PRAGMA table_info(faqEntries)").all().map(column => column.name));
@@ -97,6 +100,19 @@ function initializeKnowledge(database) {
     const archiveColumns = new Set(database.prepare("PRAGMA table_info(knowledgeArchive)").all().map(column => column.name));
     if (!archiveColumns.has("changeType")) database.exec("ALTER TABLE knowledgeArchive ADD COLUMN changeType TEXT NOT NULL DEFAULT 'Archiviert'");
     if (!archiveColumns.has("changedBy")) database.exec("ALTER TABLE knowledgeArchive ADD COLUMN changedBy TEXT");
+
+    const voltageQualityColumns = new Set(database.prepare("PRAGMA table_info(voltageQualityCalculations)").all().map(column => column.name));
+    if (!voltageQualityColumns.has("phaseCurrentsAJson")) {
+        database.exec("ALTER TABLE voltageQualityCalculations ADD COLUMN phaseCurrentsAJson TEXT NOT NULL DEFAULT '[]'");
+    }
+    if (!voltageQualityColumns.has("presetKey")) {
+        database.exec("ALTER TABLE voltageQualityCalculations ADD COLUMN presetKey TEXT");
+    }
+    database.exec(`
+        CREATE UNIQUE INDEX IF NOT EXISTS voltageQualityCalculationsPresetIndex
+        ON voltageQualityCalculations(presetKey)
+        WHERE presetKey IS NOT NULL
+    `);
 }
 
 registerDatabaseInitializer(initializeKnowledge);

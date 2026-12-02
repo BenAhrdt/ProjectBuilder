@@ -2,6 +2,29 @@
 
 Alle wichtigen Änderungen an ProjectBuilder werden in dieser Datei dokumentiert.
 
+## 1.5.85 - 02.12.2026
+
+### Neu
+
+- Die Ansicht heißt jetzt „Spannungsqualität / Stromaufteilung“ und zeigt die
+  resultierenden Strom-Effektivwerte für L1, L2, L3 und den Neutralleiter.
+- Die Neutralleiterberechnung berücksichtigt die Phasorsumme aus Grundschwingung
+  und allen eingegebenen Oberschwingungen. Unsymmetrische Grundströme werden
+  dadurch ebenfalls im Neutralleiterstrom berücksichtigt.
+- Sechs Standardprofile für Trafo-, LED-Treiber- und Unsymmetrie-Szenarien werden
+  automatisch bereitgestellt.
+
+### Verbessert
+
+- Grundschwingungsströme können für L1, L2 und L3 einzeln eingegeben werden.
+  Die Eingabefelder und der Hinweis werden bei deaktivierter Einzelphaseneingabe
+  ausgeblendet.
+- Standardprofile sind links in einem einklappbaren Profilbereich gebündelt und
+  können über „Standards wiederherstellen“ zurückgesetzt werden.
+- Eigene Profile können über „×“ gelöscht werden; Standardprofile bleiben
+  geschützt. Beim Wechsel eines Standardprofils bleibt der geöffnete Bereich
+  geöffnet.
+
 ## 1.5.84 - 02.12.2026
 
 ### Neu

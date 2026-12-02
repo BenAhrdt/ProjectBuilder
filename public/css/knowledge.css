@@ -1183,10 +1183,77 @@
     text-align: left;
 }
 
+.voltage-quality-reset-defaults {
+    width: 100%;
+    margin-top: 8px;
+    margin-bottom: 10px;
+    text-align: left;
+}
+
 .voltage-quality-calculation-list {
     display: flex;
     flex-direction: column;
     gap: 4px;
+}
+
+.voltage-quality-profile-group {
+    min-width: 0;
+}
+
+.voltage-quality-profile-group + .voltage-quality-profile-group {
+    margin-top: 10px;
+}
+
+.voltage-quality-profile-group-heading,
+.voltage-quality-standard-profiles > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--gridvis-text);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.voltage-quality-profile-group-heading {
+    margin: 0 2px 4px;
+}
+
+.voltage-quality-standard-profiles > summary {
+    padding: 7px 8px;
+    border: 1px solid #d3dce5;
+    background: #fff;
+    cursor: pointer;
+    list-style-position: inside;
+}
+
+.voltage-quality-standard-profiles > summary:hover,
+.voltage-quality-standard-profiles[open] > summary {
+    border-color: #9fb8d2;
+    background: #e7f0f8;
+}
+
+.voltage-quality-standard-profiles > summary span:last-child {
+    color: var(--gridvis-muted);
+    font-size: 10px;
+    font-weight: 400;
+}
+
+.voltage-quality-profile-group-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.voltage-quality-standard-profiles .voltage-quality-profile-group-list {
+    margin-top: 4px;
+}
+
+.voltage-quality-calculation-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    align-items: stretch;
 }
 
 .voltage-quality-calculation {
@@ -1208,6 +1275,26 @@
 .voltage-quality-calculation.is-selected {
     border-color: #9fb8d2;
     background: #e7f0f8;
+}
+
+.voltage-quality-delete-calculation {
+    align-self: stretch;
+    min-width: 27px;
+    padding: 3px 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--gridvis-muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1;
+}
+
+.voltage-quality-delete-calculation:hover,
+.voltage-quality-delete-calculation:focus-visible {
+    border-color: #e1a8a2;
+    background: #fff1f0;
+    color: #b42318;
 }
 
 .voltage-quality-calculation strong {
@@ -1303,6 +1390,45 @@
     margin-top: 11px;
 }
 
+.voltage-quality-transformer-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.voltage-quality-transformer-section > h3 {
+    order: 1;
+}
+
+.voltage-quality-transformer-section > .voltage-quality-input-grid:not(.voltage-quality-current-input-grid) {
+    order: 2;
+    grid-template-columns: repeat(3, minmax(130px, 1fr));
+}
+
+.voltage-quality-transformer-section > .voltage-quality-metrics {
+    order: 3;
+}
+
+.voltage-quality-transformer-section > .voltage-quality-current-input-grid {
+    order: 4;
+    grid-template-columns: minmax(180px, 320px);
+}
+
+.voltage-quality-transformer-section > .voltage-quality-current-hint {
+    order: 5;
+}
+
+.voltage-quality-transformer-section > .voltage-quality-phase-toggle {
+    order: 6;
+}
+
+.voltage-quality-transformer-section > .voltage-quality-phase-inputs {
+    order: 7;
+}
+
+.voltage-quality-transformer-section > .voltage-quality-phase-hint {
+    order: 8;
+}
+
 .voltage-quality-input-grid label {
     display: flex;
     min-width: 0;
@@ -1366,6 +1492,84 @@
     line-height: 1.4;
 }
 
+.voltage-quality-current-hint[hidden] {
+    display: none !important;
+}
+
+.voltage-quality-phase-toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 11px;
+    color: var(--gridvis-text);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.voltage-quality-phase-toggle input {
+    margin: 0;
+    accent-color: var(--gridvis-blue);
+}
+
+.voltage-quality-phase-inputs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(130px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.voltage-quality-phase-inputs[hidden],
+.voltage-quality-phase-hint[hidden],
+.voltage-quality-current-input-grid[hidden] {
+    display: none !important;
+}
+
+.voltage-quality-phase-inputs label {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--gridvis-text);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.voltage-quality-phase-inputs .voltage-quality-input-wrap {
+    position: relative;
+    display: block;
+}
+
+.voltage-quality-phase-inputs input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 31px 7px 8px;
+    border: 1px solid #9fb8d2;
+    border-radius: 2px;
+    background: #fff;
+    color: var(--gridvis-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.voltage-quality-phase-inputs em {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    color: var(--gridvis-muted);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 400;
+}
+
+.voltage-quality-phase-hint {
+    margin: 8px 0 0;
+    color: var(--gridvis-muted);
+    font-size: 10px;
+    line-height: 1.4;
+}
+
 .voltage-quality-metrics {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1395,6 +1599,100 @@
 .voltage-quality-section-heading {
     align-items: center;
     margin-bottom: 9px;
+}
+
+.voltage-quality-result-layout {
+    display: grid;
+    grid-template-columns: minmax(210px, .34fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+}
+
+.voltage-quality-current-results {
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid #d3dce5;
+    background: #f8fafc;
+}
+
+.voltage-quality-current-results h4 {
+    margin: 0;
+    color: var(--gridvis-text);
+    font-size: 12px;
+}
+
+.voltage-quality-current-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 9px;
+}
+
+.voltage-quality-current-row {
+    display: grid;
+    grid-template-columns: 5px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+    padding: 7px 8px 7px 6px;
+    border: 1px solid #d3dce5;
+    background: #fff;
+}
+
+.voltage-quality-current-color {
+    display: block;
+    width: 5px;
+    height: 31px;
+    border-radius: 1px;
+    background: var(--phase-color);
+}
+
+.voltage-quality-current-row-l1 { --phase-color: #86552d; }
+.voltage-quality-current-row-l2 { --phase-color: #20252b; }
+.voltage-quality-current-row-l3 { --phase-color: #89929b; }
+.voltage-quality-current-row-neutral {
+    --phase-color: #2f80c9;
+    border-color: #9fb8d2;
+    background: #e7f0f8;
+}
+
+.voltage-quality-current-label {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.voltage-quality-current-label strong {
+    overflow: hidden;
+    color: var(--gridvis-text);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.voltage-quality-current-label small {
+    display: block;
+    overflow: hidden;
+    color: var(--gridvis-muted);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.voltage-quality-current-value {
+    display: block;
+    color: var(--gridvis-text);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.voltage-quality-current-results > p {
+    margin: 9px 0 0;
+    color: var(--gridvis-muted);
+    font-size: 10px;
+    line-height: 1.4;
 }
 
 .voltage-quality-harmonics {
@@ -1648,8 +1946,21 @@
     }
 
     .voltage-quality-input-grid,
-    .voltage-quality-metrics {
+    .voltage-quality-metrics,
+    .voltage-quality-phase-inputs {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .voltage-quality-transformer-section > .voltage-quality-input-grid:not(.voltage-quality-current-input-grid) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .voltage-quality-transformer-section > .voltage-quality-current-input-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .voltage-quality-result-layout {
+        grid-template-columns: 1fr;
     }
 
     .voltage-quality-harmonic-row {

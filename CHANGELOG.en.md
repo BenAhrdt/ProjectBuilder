@@ -2,6 +2,26 @@
 
 All notable changes to ProjectBuilder are documented here.
 
+## 1.5.85 - 2026-12-02
+
+### Added
+
+- The view is now called “Voltage quality / current distribution” and shows
+  resulting RMS currents for L1, L2, L3, and the neutral conductor.
+- Neutral-current calculation now uses the phasor sum of the fundamental and
+  all entered harmonics, so unbalanced fundamental currents are included too.
+- Six standard profiles for transformer, LED-driver, and unbalance scenarios are
+  provided automatically.
+
+### Improved
+
+- Fundamental currents can be entered separately for L1, L2, and L3. The input
+  fields and hint are hidden when individual phase input is disabled.
+- Standard profiles are grouped in a collapsible profile section and can be
+  restored with “Restore standards”.
+- Custom profiles can be deleted with “×”; standard profiles remain protected.
+  Selecting a standard profile keeps the expanded section open.
+
 ## 1.5.84 - 2026-12-02
 
 ### Added

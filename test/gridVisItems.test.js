@@ -16,6 +16,15 @@ test("GridVis-Items werden für UMG 800 und Strommessmodule abgeleitet", () => {
 test("sonstige Messgeräte und Module benötigen ein Item", () => {
     assert.equal(inferGridVisItems({ manufacturerType: "UMG 96-PQ-L" }), 1);
     assert.equal(inferGridVisItems({ manufacturerType: "Erweiterungsmodul DI14" }), 1);
+    assert.equal(inferGridVisItems({
+        articleNumber: "1401360",
+        manufacturerType: "Energiez\u00e4hler 3ph. Wandlerm., Modbus"
+    }), 1);
+    assert.equal(inferGridVisItems({
+        articleNumber: "1401356",
+        manufacturerType: "B23 Energiez\u00e4hler"
+    }), 1);
+    assert.equal(inferGridVisItems({ manufacturerType: "EMD-Z\u00e4hler" }), 1);
 });
 
 test("96-RCM-E benötigt kein GridVis-Item", () => {

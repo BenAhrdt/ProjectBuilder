@@ -9125,6 +9125,13 @@ function getArticleIcon(
     article = {}
 ) {
 
+    // GridVis Standard and Expert packages use the light GridVis wordmark.
+    // Keep an existing light product image when available and use the
+    // bundled 5100702 image as the family fallback for larger/newer packages.
+    if (isGridVisArticle(article)) {
+        return article.productImageUrl || "/article-images/5100702.png";
+    }
+
     if (article.productImageUrl) {
         return article.productImageUrl;
     }

@@ -50,6 +50,11 @@ export function getCommissioningType(article = {}) {
     // einen weiteren IBN-Bedarf erzeugen.
     if (/^dl510/.test(articleNumber)) return null;
 
+    // GridVis is software, not a device to be commissioned. Its product
+    // descriptions can mention energy meters, so this exclusion must happen
+    // before the description-based type 5 fallback below.
+    if (identityText.includes("gridvis")) return null;
+
     // The more specific device families must be checked before UMG 96 and
     // module patterns so that a device is assigned to exactly one type.
     if (identityText.includes("umg20cm")) return 3;

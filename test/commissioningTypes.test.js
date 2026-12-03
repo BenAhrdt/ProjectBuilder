@@ -56,6 +56,22 @@ test("assigns the configured commissioning types to device families", () => {
     );
     assert.equal(
         getCommissioningType({
+            articleNumber: "5100702",
+            manufacturerType: "GridVis® Expert Grundpaket 25",
+            description: "Parametrierung und Visualisierung von Energiezählern"
+        }),
+        null
+    );
+    assert.equal(
+        getCommissioningType({
+            articleNumber: "5100601",
+            manufacturerType: "GridVis® Standard Grundpaket 25",
+            description: "GridVis für Energiezähler"
+        }),
+        null
+    );
+    assert.equal(
+        getCommissioningType({
             articleNumber: "DL5101094",
             manufacturerType: "IBN Messgeraet von Typ 1"
         }),

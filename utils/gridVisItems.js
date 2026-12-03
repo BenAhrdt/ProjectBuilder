@@ -20,8 +20,16 @@ const METER_PATTERNS = [
     /\bECS?EM\b/i
 ];
 
+const METER_TEXT_PATTERNS = [
+    /\bEnergiez(?:ä|ae)hler\b/i,
+    /\bEnergy\s+Meter\b/i,
+    /\bStromz(?:ä|ae)hler\b/i,
+    /\b(?:EMD|B21|B23|B24)\b/i
+];
+
 export function inferGridVisItems(article = {}) {
     const name = String(article.manufacturerType ?? "").trim();
+    const articleNumber = String(article.articleNumber ?? "").trim();
     const text = [
         article.manufacturerType,
         article.description
@@ -41,7 +49,11 @@ export function inferGridVisItems(article = {}) {
     if (currentModule) return Number(currentModule[1]) / 8;
 
     if (/\b\w*(?:modul|module)\b/i.test(name)) return 1;
-    if (METER_PATTERNS.some(pattern => pattern.test(name))) return 1;
+    if (
+        METER_PATTERNS.some(pattern => pattern.test(name))
+        || METER_TEXT_PATTERNS.some(pattern => pattern.test(text))
+        || /^140135[3-9]$/.test(articleNumber)
+    ) return 1;
 
     return 0;
 }

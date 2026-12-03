@@ -2,6 +2,15 @@
 
 All notable changes to ProjectBuilder are documented here.
 
+## 1.5.86 - 2026-12-03
+
+### Fixed
+
+- GridVis Standard and Expert software articles no longer create a
+  commissioning requirement when their descriptions mention energy meters.
+- All GridVis packages now consistently use the light GridVis logo.
+- Energy meters, EMD, and B21/B23/B24 meters now also count as one GridVis item.
+
 ## 1.5.85 - 2026-12-02
 
 ### Added

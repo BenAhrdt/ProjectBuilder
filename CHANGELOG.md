@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an ProjectBuilder werden in dieser Datei dokumentiert.
 
+## 1.5.86 - 03.12.2026
+
+### Behoben
+
+- GridVis-Softwareartikel der Varianten Standard und Expert erzeugen keine
+  Inbetriebnahme mehr, auch wenn ihre Beschreibung Energiezähler erwähnt.
+- Alle GridVis-Pakete verwenden einheitlich das helle GridVis-Logo.
+- Energiezähler, EMD sowie B21-, B23- und B24-Zähler werden zusätzlich mit
+  einem GridVis-Item berücksichtigt.
+
 ## 1.5.85 - 02.12.2026
 
 ### Neu

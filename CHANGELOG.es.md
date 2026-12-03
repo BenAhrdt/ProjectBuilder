@@ -2,6 +2,17 @@
 
 Aquí se documentan todos los cambios importantes de ProjectBuilder.
 
+## 1.5.86 - 03.12.2026
+
+### Corregido
+
+- Los artÃ­culos de software GridVis Standard y Expert ya no generan una
+  puesta en marcha aunque sus descripciones mencionen contadores de energÃ­a.
+- Todos los paquetes GridVis utilizan ahora de forma uniforme el logotipo
+  GridVis claro.
+- Los contadores de energÃ­a, EMD y B21/B23/B24 cuentan ahora tambiÃ©n como un
+  elemento GridVis.
+
 ## 1.5.85 - 02.12.2026
 
 ### Nuevo

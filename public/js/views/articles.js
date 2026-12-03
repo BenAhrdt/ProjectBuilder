@@ -597,11 +597,18 @@ function escapeHtml(value) {
 function renderArticleNumber(article) {
 
     const liveAvailability = salesforceAvailability?.get(String(article.articleNumber));
-    const productImage = article.productImageUrl
+    const isGridVisArticle = String(article.manufacturerType ?? "")
+        .trim()
+        .toLowerCase()
+        .includes("gridvis");
+    const imageUrl = isGridVisArticle
+        ? (article.productImageUrl || "/article-images/5100702.png")
+        : article.productImageUrl;
+    const productImage = imageUrl
         ? `
             <img
                 class="article-product-image"
-                src="${escapeHtml(article.productImageUrl)}"
+                src="${escapeHtml(imageUrl)}"
                 alt=""
                 loading="lazy"
                 decoding="async"

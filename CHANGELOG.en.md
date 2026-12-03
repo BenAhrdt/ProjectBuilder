@@ -2,6 +2,13 @@
 
 All notable changes to ProjectBuilder are documented here.
 
+## 1.5.87 - 2026-12-03
+
+### Fixed
+
+- The overview plan and server-generated exports now use the light GridVis
+  logo instead of the dark default image.
+
 ## 1.5.86 - 2026-12-03
 
 ### Fixed

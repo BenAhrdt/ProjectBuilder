@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an ProjectBuilder werden in dieser Datei dokumentiert.
 
+## 1.5.87 - 03.12.2026
+
+### Behoben
+
+- Der Übersichtsplan und serverseitige Exporte verwenden für GridVis jetzt
+  ebenfalls das helle GridVis-Logo statt des dunklen Standardbilds.
+
 ## 1.5.86 - 03.12.2026
 
 ### Behoben

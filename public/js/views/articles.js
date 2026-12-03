@@ -602,7 +602,7 @@ function renderArticleNumber(article) {
         .toLowerCase()
         .includes("gridvis");
     const imageUrl = isGridVisArticle
-        ? (article.productImageUrl || "/article-images/5100702.png")
+        ? "/icons/gridvis-light.png"
         : article.productImageUrl;
     const productImage = imageUrl
         ? `

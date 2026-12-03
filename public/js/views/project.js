@@ -9125,11 +9125,10 @@ function getArticleIcon(
     article = {}
 ) {
 
-    // GridVis Standard and Expert packages use the light GridVis wordmark.
-    // Keep an existing light product image when available and use the
-    // bundled 5100702 image as the family fallback for larger/newer packages.
+    // GridVis Standard and Expert packages use one light wordmark in every
+    // project view, including the overview diagram.
     if (isGridVisArticle(article)) {
-        return article.productImageUrl || "/article-images/5100702.png";
+        return "/icons/gridvis-light.png";
     }
 
     if (article.productImageUrl) {
@@ -9196,7 +9195,7 @@ function getArticleIcon(
         )
     ) {
 
-        return "/icons/gridvis.png";
+        return "/icons/gridvis-light.png";
 
     }
 

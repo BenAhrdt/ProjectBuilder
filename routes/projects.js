@@ -7812,7 +7812,7 @@ function getExportIconName(
         )
     ) {
 
-        return "gridvis.png";
+        return "gridvis-light.png";
 
     }
 

@@ -2,6 +2,22 @@
 
 Alle wichtigen Änderungen an ProjectBuilder werden in dieser Datei dokumentiert.
 
+## 1.5.88 - 04.12.2026
+
+### Hinzugefügt
+
+- Die Artikelliste in der Projektstruktur wird jetzt seitenweise geladen. Die
+  Suche durchsucht weiterhin den vollständigen Artikelbestand.
+- Ein einheitliches rundes blaues Info-Symbol zeigt die Artikeldetails in
+  Projektbaum, Artikelliste, Favoriten und Artikelverwaltung per Klick an.
+
+### Geändert
+
+- Das Umschalten von "Alle Artikeldaten durchsuchen" aktualisiert die Treffer
+  sofort; die Einstellung bleibt je Projekt erhalten.
+- Die Artikelnummer-Spalte in der Projektstruktur bietet mehr Platz.
+- Der GEAB-Export weist jetzt darauf hin, dass er noch nicht verifiziert ist.
+
 ## 1.5.87 - 03.12.2026
 
 ### Behoben

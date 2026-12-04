@@ -21,8 +21,12 @@ let displayedArticles = [];
 let articleTotalCount = 0;
 let articleOffset = 0;
 let articleSearchRequestId = 0;
+let activeArticleInfoCard = null;
+let articleInfoDismissalRegistered = false;
 
 async function renderView() {
+
+    hideArticleInfoCard(true);
 
     // --------------------------------------------------
     // Artikel laden
@@ -294,6 +298,8 @@ function generateHandler() {
     attachSalesCategoryHandlers();
     attachGridVisItemHandlers();
     attachArticleDeleteHandlers();
+    attachArticleInfoHandlers();
+    registerArticleInfoDismissal();
 
 }
 
@@ -469,6 +475,7 @@ function closeManualArticleForm() {
 
 function renderArticles(articles, total = articles.length, offset = 0) {
 
+    hideArticleInfoCard(true);
     displayedArticles = articles;
     articleTotalCount = total;
     articleOffset = offset;
@@ -486,6 +493,7 @@ function renderArticles(articles, total = articles.length, offset = 0) {
     attachSalesCategoryHandlers();
     attachGridVisItemHandlers();
     attachArticleDeleteHandlers();
+    attachArticleInfoHandlers();
     renderArticlePagination();
 
 }
@@ -676,6 +684,7 @@ function renderArticleNumber(article) {
                 ${productImage}
             </span>
             ${badge}
+            ${renderArticleInfoButton(article)}
             <button
                 class="article-delete-button"
                 type="button"
@@ -687,6 +696,232 @@ function renderArticleNumber(article) {
         </div>
         ${renderSalesStatusInfo(article)}
     `;
+
+}
+
+function renderArticleInfoButton(article) {
+
+    const label = i18n.t("project.openArticleInfo");
+
+    return `
+        <button
+            class="article-info-button article-global-info-button"
+            type="button"
+            data-article-number="${escapeHtml(article.articleNumber ?? "")}"
+            aria-expanded="false"
+            aria-label="${escapeHtml(label)}"
+            title="${escapeHtml(label)}"
+        ><svg class="article-info-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10" fill="currentColor"></circle>
+            <circle cx="12" cy="7.5" r="1.35" fill="#fff"></circle>
+            <path d="M10.7 10.5h2.6v7h-2.6z" fill="#fff"></path>
+        </svg></button>
+    `;
+
+}
+
+function attachArticleInfoHandlers() {
+
+    document
+        .querySelectorAll(".articles-table .article-global-info-button")
+        .forEach(button => {
+            button.addEventListener("click", event => {
+                event.stopPropagation();
+
+                const article = displayedArticles.find(item =>
+                    String(item.articleNumber) === String(button.dataset.articleNumber)
+                );
+
+                if (!article) return;
+
+                if (
+                    activeArticleInfoCard
+                    && activeArticleInfoCard.dataset.articleNumber
+                        === String(article.articleNumber)
+                ) {
+                    hideArticleInfoCard();
+                    return;
+                }
+
+                showArticleInfoCard(article, button);
+            });
+        });
+
+}
+
+function registerArticleInfoDismissal() {
+
+    if (articleInfoDismissalRegistered) return;
+
+    articleInfoDismissalRegistered = true;
+
+    document.addEventListener("pointerdown", event => {
+        if (!activeArticleInfoCard) return;
+        if (activeArticleInfoCard.contains(event.target)) return;
+        if (event.target.closest?.(".article-global-info-button")) return;
+
+        hideArticleInfoCard();
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") hideArticleInfoCard();
+    });
+
+}
+
+function showArticleInfoCard(article, triggerElement) {
+
+    hideArticleInfoCard(true);
+
+    const origin = [article.originCountry, article.originRegion]
+        .filter(Boolean)
+        .join(" / ");
+    const rows = [
+        [i18n.t("articles.price"), formatArticleInfoPrice(
+            article.listPrice,
+            article.listPriceCurrency || "EUR"
+        )],
+        [i18n.t("articles.discountGroup"), article.discountGroup],
+        [i18n.t("articles.gridVisItems"), article.gridVisItems === null
+            || article.gridVisItems === undefined
+            ? ""
+            : `${article.gridVisItems} / ${i18n.t("project.unit")}`],
+        [i18n.t("articles.manufacturer"), article.manufacturerName],
+        [i18n.t("articles.quantityUnit"), article.quantityUnit],
+        [i18n.t("articles.ean"), article.ean],
+        [i18n.t("articles.origin"), origin],
+        [i18n.t("articles.intrastatNumber"), article.intrastatNumber],
+        [i18n.t("articles.salesforceFamily"), article.salesforceFamily],
+        [i18n.t("articles.productType"), article.salesforceProductType],
+        [i18n.t("articles.salesforceSalesStatus"), article.salesforceSalesStatus],
+        [i18n.t("articles.discontinuationDate"), formatSalesforceStatusDate(
+            article.salesforceDiscontinuationDate
+        )]
+    ].filter(([, value]) => value !== "" && value !== null && value !== undefined);
+
+    const imageUrl = article.productImageUrl
+        || (String(article.manufacturerType ?? "")
+            .trim()
+            .toLowerCase()
+            .includes("gridvis")
+            ? "/icons/gridvis-light.png"
+            : "/icons/article.png");
+    const card = document.createElement("aside");
+    card.className = "node-article-info-card";
+    card.dataset.articleNumber = String(article.articleNumber ?? "");
+    card.setAttribute("role", "dialog");
+    card.innerHTML = `
+        <div class="node-article-info-content">
+            <div class="node-article-info-header">
+                <img src="${escapeHtml(imageUrl)}" alt="">
+                <div>
+                    <strong>${escapeHtml(article.articleNumber)}</strong>
+                    <span>${escapeHtml(article.manufacturerType)}</span>
+                </div>
+            </div>
+            ${rows.length ? `
+                <dl class="node-article-info-list">
+                    ${rows.map(([label, value]) => `
+                        <div>
+                            <dt>${escapeHtml(label)}</dt>
+                            <dd>${escapeHtml(value)}</dd>
+                        </div>
+                    `).join("")}
+                </dl>
+            ` : ""}
+            ${article.description ? `
+                <div class="node-article-info-description">
+                    <strong>${escapeHtml(i18n.t("articles.description"))}</strong>
+                    <p>${escapeHtml(article.description)}</p>
+                </div>
+            ` : ""}
+        </div>
+    `;
+
+    document.body.append(card);
+    activeArticleInfoCard = card;
+    triggerElement.setAttribute("aria-expanded", "true");
+    triggerElement.setAttribute("title", i18n.t("project.closeArticleInfo"));
+    triggerElement.setAttribute("aria-label", i18n.t("project.closeArticleInfo"));
+    positionArticleInfoCard(card, triggerElement);
+    requestAnimationFrame(() => card.classList.add("visible"));
+
+}
+
+function hideArticleInfoCard(immediate = false) {
+
+    const card = activeArticleInfoCard;
+
+    if (!card) return;
+
+    activeArticleInfoCard = null;
+    document
+        .querySelectorAll(".articles-table .article-info-button[aria-expanded='true']")
+        .forEach(button => {
+            button.setAttribute("aria-expanded", "false");
+            button.setAttribute("title", i18n.t("project.openArticleInfo"));
+            button.setAttribute("aria-label", i18n.t("project.openArticleInfo"));
+        });
+
+    if (immediate) {
+        card.remove();
+        return;
+    }
+
+    card.classList.remove("visible");
+    setTimeout(() => card.remove(), 120);
+
+}
+
+function positionArticleInfoCard(card, triggerElement) {
+
+    const margin = 12;
+    const anchor = triggerElement.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const maxLeft = Math.max(margin, window.innerWidth - cardRect.width - margin);
+    const maxTop = Math.max(margin, window.innerHeight - cardRect.height - margin);
+    const clampLeft = value => Math.min(Math.max(margin, value), maxLeft);
+    const clampTop = value => Math.min(Math.max(margin, value), maxTop);
+    const rightPosition = anchor.right + margin;
+    const leftPosition = anchor.left - cardRect.width - margin;
+    const fitsRight = rightPosition <= maxLeft;
+    const fitsLeft = leftPosition >= margin;
+    const opensRight = fitsRight || !fitsLeft;
+    const edgeTop = clampTop(
+        anchor.top + anchor.height / 2 - cardRect.height / 2
+    );
+    const edgeAnchorY = anchor.top + anchor.height / 2;
+
+    card.classList.toggle("edge-positioned", !fitsRight && !fitsLeft);
+    card.classList.toggle("opens-right", opensRight);
+    card.classList.toggle("opens-left", !opensRight);
+    card.style.setProperty(
+        "--article-info-anchor-y",
+        `${Math.min(
+            Math.max(18, edgeAnchorY - edgeTop),
+            Math.max(18, cardRect.height - 18)
+        )}px`
+    );
+    card.style.left = `${clampLeft(opensRight ? rightPosition : leftPosition)}px`;
+    card.style.top = `${edgeTop}px`;
+
+}
+
+function formatArticleInfoPrice(value, currency) {
+
+    if (
+        value === null
+        || value === undefined
+        || value === ""
+        || !Number.isFinite(Number(value))
+    ) return "";
+
+    return Number(value).toLocaleString(i18n.getCurrentLanguage(), {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
 
 }
 

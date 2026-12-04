@@ -912,5 +912,8 @@
     "project.favorite": "Favorite",
     "project.favorites": "Favorites",
     "project.toggleFavorite": "Toggle favorite",
-    "project.quantityValidation": "Please enter a whole quantity greater than 0."
+    "project.quantityValidation": "Please enter a whole quantity greater than 0.",
+    "project.openArticleInfo": "Open article information",
+    "project.closeArticleInfo": "Close article information",
+    "project.tenderGaebWarning": "Note: The GAEB export has not yet been verified for correctness."
 }

@@ -60,12 +60,19 @@ for (const [name, definition] of [
     ["salesforceShowAdditionalDiscountConfigured", "INTEGER DEFAULT 0"],
     ["salesforceExportQuote", "INTEGER"],
     ["salesforceUploadProjectFile", "INTEGER DEFAULT 1"],
-    ["overviewColors", "TEXT DEFAULT '{}'"]
+    ["overviewColors", "TEXT DEFAULT '{}'"],
+    ["searchAllArticleData", "INTEGER DEFAULT 1"]
 ]) {
     if (!columns.includes(name)) {
         database.exec(`ALTER TABLE projects ADD COLUMN ${name} ${definition}`);
     }
 }
+
+database.prepare(`
+    UPDATE projects
+    SET searchAllArticleData = 1
+    WHERE searchAllArticleData IS NULL
+`).run();
 
 if (!columns.includes("salesforceShowAdditionalDiscountConfigured")) {
     database.exec(`

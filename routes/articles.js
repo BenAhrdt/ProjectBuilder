@@ -558,7 +558,50 @@ router.get("/", (req, res) => {
         FROM articles
     `;
 
-    if (String(search).trim()) {
+    const projectId = String(req.query.projectId ?? "").trim();
+    const requestedArticleNumbers = String(req.query.articleNumbers ?? "")
+        .split(",")
+        .map(value => value.trim())
+        .filter(Boolean);
+
+    if (projectId || requestedArticleNumbers.length > 0) {
+        const scopes = [];
+        const parameters = {};
+
+        if (projectId) {
+            scopes.push(`
+                articleNumber IN (
+                    SELECT projectNodeArticles.articleNumber
+                    FROM projectNodeArticles
+                    INNER JOIN projectNodes
+                        ON projectNodes.id = projectNodeArticles.projectNodeId
+                    WHERE projectNodes.projectId = @projectId
+                )
+            `);
+            parameters.projectId = projectId;
+        }
+
+        if (requestedArticleNumbers.length > 0) {
+            const placeholders = requestedArticleNumbers.map((_, index) => `@articleNumber${index}`);
+            scopes.push(`articleNumber IN (${placeholders.join(", ")})`);
+            requestedArticleNumbers.forEach((articleNumber, index) => {
+                parameters[`articleNumber${index}`] = articleNumber;
+            });
+        }
+
+        const scopedArticles = database.articles.prepare(`
+            ${articleSelect}
+            WHERE ${scopes.map(scope => `(${scope})`).join(" OR ")}
+            ORDER BY articleNumber
+        `).all(parameters);
+
+        return res.json(scopedArticles.map(mapArticleResponse));
+    }
+
+    const isProjectSearch = req.query.allFields !== undefined;
+    const searchAllFields = req.query.allFields === "1";
+
+    if (String(search).trim() && (!isProjectSearch || searchAllFields)) {
         const allArticles = database.articles.prepare(`
             ${articleSelect}
             ORDER BY articleNumber
@@ -602,12 +645,20 @@ router.get("/", (req, res) => {
             OR salesforceDiscontinuationDate LIKE @search
             OR description LIKE @search
     `;
+    const projectSearchWhereClause = `
+        WHERE
+            articleNumber LIKE @search
+            OR manufacturerType LIKE @search
+    `;
+    const activeWhereClause = isProjectSearch && !searchAllFields
+        ? projectSearchWhereClause
+        : whereClause;
 
     if (hasPagination) {
         const total = database.articles.prepare(`
             SELECT COUNT(*) AS count
             FROM articles
-            ${whereClause}
+            ${activeWhereClause}
         `).get({ search: `%${search}%` }).count;
 
         res.setHeader("X-Total-Count", String(total));
@@ -617,7 +668,7 @@ router.get("/", (req, res) => {
         database.articles.prepare(`
 
             ${articleSelect}
-            ${whereClause}
+            ${activeWhereClause}
 
             ORDER BY articleNumber
             ${hasPagination ? "LIMIT @limit OFFSET @offset" : ""}

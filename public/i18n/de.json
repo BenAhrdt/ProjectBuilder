@@ -912,5 +912,8 @@
     "project.favorite": "Favorit",
     "project.favorites": "Favoriten",
     "project.toggleFavorite": "Favorit umschalten",
-    "project.quantityValidation": "Bitte eine ganze Anzahl größer 0 eingeben."
+    "project.quantityValidation": "Bitte eine ganze Anzahl größer 0 eingeben.",
+    "project.openArticleInfo": "Artikelinformationen öffnen",
+    "project.closeArticleInfo": "Artikelinformationen schließen",
+    "project.tenderGaebWarning": "Hinweis: Der GAEB-Export ist derzeit noch nicht verifiziert und wurde noch nicht auf Korrektheit geprüft."
 }

@@ -834,6 +834,28 @@
 
 }
 
+.project-article-favorite-text strong {
+
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+
+}
+
+.project-article-favorite-text .article-info-button {
+
+    margin-left: auto;
+
+}
+
+.project-article-favorite-text strong > span:first-child {
+
+    color: inherit;
+    font-size: inherit;
+
+}
+
 .project-article-favorite-text span {
 
     color: #555;
@@ -2137,7 +2159,27 @@ body.project-overview-open {
 
     grid-area: number;
 
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+
     font-weight: 700;
+
+}
+
+.project-article-number > span:first-child {
+
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+}
+
+.project-article-number .article-info-button {
+
+    margin-left: auto;
 
 }
 
@@ -2755,6 +2797,50 @@ body.project-overview-open {
 
 }
 
+.article-info-button {
+
+    display: inline-grid;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    align-self: center;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #2f80ed;
+    cursor: pointer;
+    font: inherit;
+    line-height: 1;
+
+}
+
+.article-info-button:hover,
+.article-info-button:focus-visible,
+.article-info-button[aria-expanded="true"] {
+
+    color: #175cd3;
+    background: transparent;
+    outline: none;
+
+}
+
+.article-info-button:focus-visible {
+
+    outline: 2px solid rgba(47, 128, 237, 0.45);
+    outline-offset: 2px;
+
+}
+
+.article-info-icon {
+
+    display: block;
+    width: 22px;
+    height: 22px;
+
+}
+
 .project-article-search-controls {
     display: flex;
     align-items: center;
@@ -2817,6 +2903,18 @@ body.project-overview-open {
 .node-article-info-card.opens-left {
 
     transform-origin: right var(--article-info-anchor-y, 30px);
+
+}
+
+.node-article-info-card.edge-positioned {
+
+    transform-origin: center center;
+
+}
+
+.node-article-info-card.edge-positioned::before {
+
+    display: none;
 
 }
 
@@ -3360,6 +3458,26 @@ body.project-overview-open {
 .project-tender-hint {
     color: #667085;
     font-size: 13px;
+}
+
+.project-tender-gaeb-warning {
+
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border: 1px solid #e4c46a;
+    border-radius: 6px;
+    background: #fff8df;
+    color: #6b4d16;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+
+}
+
+.project-tender-gaeb-warning[hidden] {
+
+    display: none;
+
 }
 
 @media (max-width: 650px) {

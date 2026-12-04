@@ -912,5 +912,8 @@
     "project.favorite": "Favorito",
     "project.favorites": "Favoritos",
     "project.toggleFavorite": "Cambiar favorito",
-    "project.quantityValidation": "Introduzca una cantidad entera mayor que 0."
+    "project.quantityValidation": "Introduzca una cantidad entera mayor que 0.",
+    "project.openArticleInfo": "Abrir información del artículo",
+    "project.closeArticleInfo": "Cerrar información del artículo",
+    "project.tenderGaebWarning": "Nota: La exportación GAEB aún no ha sido verificada para comprobar su corrección."
 }

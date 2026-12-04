@@ -8,6 +8,7 @@ test("builds a versioned portable project file with structure, positions and Sal
             id: 7, customerId: 3, customerNumber: "1015004200",
             customerSalesforceId: "001000000000001AAA", name: "Testprojekt",
             description: "Beschreibung", projectDiscount: 5,
+            searchAllArticleData: false,
             salesforceOpportunityId: "006000000000001AAA",
             salesforceQuoteId: "0Q0000000000001AAA"
         },
@@ -29,6 +30,7 @@ test("builds a versioned portable project file with structure, positions and Sal
     assert.equal(payload.schemaVersion, 1);
     assert.equal(payload.project.customerNumber, "1015004200");
     assert.equal(payload.project.salesforceOpportunityId, "006000000000001AAA");
+    assert.equal(payload.project.searchAllArticleData, false);
     assert.equal(payload.nodes[0].deviceDesignation, "Z1");
     assert.equal(payload.nodes[0].overviewColor, "#4c8bf5");
     assert.deepEqual(payload.labels[0], {

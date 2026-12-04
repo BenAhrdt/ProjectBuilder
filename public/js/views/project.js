@@ -59,11 +59,13 @@ const projectStructureWidthStorageKey =
 const defaultProjectStructureWidth = 495;
 const minimumProjectStructureWidth = 360;
 const minimumProjectArticlesWidth = 480;
-const articleInfoCardDelay = 700;
-const articleInfoCardHideDelay = 600;
-let articleInfoCardShowTimer = null;
-let articleInfoCardHideTimer = null;
 let activeArticleInfoCard = null;
+const projectArticlePageSize = 100;
+let currentArticleCatalog = [];
+let currentArticleCatalogTotal = 0;
+let currentArticleCatalogOffset = 0;
+let currentArticleCatalogSearch = "";
+let articleCatalogRequestId = 0;
 const articleIconRules = [
     {
         icon: "hdr1te.png",
@@ -429,8 +431,21 @@ async function renderView(
 
     articleSwapMode = false;
 
+    const favoriteArticleNumbers = getFavoriteArticleNumberList();
+    const catalogParams = new URLSearchParams({
+        limit: String(projectArticlePageSize),
+        offset: "0",
+        search: "",
+        allFields: Number(project.searchAllArticleData) === 0 ? "0" : "1"
+    });
+    const relevantArticleParams = new URLSearchParams({
+        projectId: String(projectId),
+        articleNumbers: favoriteArticleNumbers.join(",")
+    });
+
     const [
-        articleResponse,
+        articleCatalogResponse,
+        relevantArticlesResponse,
         customerResponse,
         nodesResponse,
         nodeArticlesResponse,
@@ -439,7 +454,8 @@ async function renderView(
         labelTemplatesResponse,
         projectCustomer
     ] = await Promise.all([
-        fetch("/api/articles"),
+        fetch(`/api/articles?${catalogParams.toString()}`),
+        fetch(`/api/articles?${relevantArticleParams.toString()}`),
         fetch("/api/customers"),
         fetch(`/api/projectNodes/${projectId}`),
         fetch(`/api/projectNodeArticles?projectId=${encodeURIComponent(projectId)}`),
@@ -449,9 +465,10 @@ async function renderView(
         loadProjectCustomer(project.customerId)
     ]);
 
-    const [articles, customers, nodes, nodeArticles, nodeLabelData, articleLabelData, labelTemplates] =
+    const [catalogArticles, relevantArticles, customers, nodes, nodeArticles, nodeLabelData, articleLabelData, labelTemplates] =
         await Promise.all([
-            articleResponse.json(),
+            articleCatalogResponse.json(),
+            relevantArticlesResponse.json(),
             customerResponse.json(),
             nodesResponse.json(),
             nodeArticlesResponse.json(),
@@ -464,8 +481,18 @@ async function renderView(
         ? nodeLabelData
         : Array.isArray(nodeLabelData?.labels) ? nodeLabelData.labels : [];
 
-    currentArticles =
-        articles;
+    currentArticleCatalog = Array.isArray(catalogArticles)
+        ? catalogArticles
+        : [];
+    currentArticleCatalogTotal = Number(
+        articleCatalogResponse.headers.get("X-Total-Count")
+    ) || currentArticleCatalog.length;
+    currentArticleCatalogOffset = 0;
+    currentArticleCatalogSearch = "";
+    currentArticles = mergeArticleRecords(
+        Array.isArray(relevantArticles) ? relevantArticles : [],
+        currentArticleCatalog
+    );
 
     currentProjectCustomer =
         projectCustomer;
@@ -507,14 +534,14 @@ async function renderView(
         calculateNodeTotals(
             nodes,
             nodeArticles,
-            articles
+            currentArticles
         );
 
     const projectTotals =
         calculateProjectTotals(
             nodes,
             nodeArticles,
-            articles,
+            currentArticles,
             currentProjectCustomer,
             project
         );
@@ -785,7 +812,7 @@ async function renderView(
 
                     <div id="project-tree">
 
-                        ${renderNodes(nodes, nodeArticles, articles, nodeTotals, getEffectiveProjectNodeLabels(nodes), getEffectiveProjectArticleLabels(nodeArticles, nodes))}
+                        ${renderNodes(nodes, nodeArticles, currentArticles, nodeTotals, getEffectiveProjectNodeLabels(nodes), getEffectiveProjectArticleLabels(nodeArticles, nodes))}
 
                     </div>
 
@@ -813,7 +840,7 @@ async function renderView(
                         id="project-article-favorites"
                     >
 
-                        ${renderFavoriteArticles(articles)}
+                        ${renderFavoriteArticles(currentArticles)}
 
                     </div>
 
@@ -826,7 +853,11 @@ async function renderView(
                             placeholder="${i18n.t("project.searchArticles")}..."
                         >
                         <label class="project-article-search-all">
-                            <input id="project-article-search-all" type="checkbox">
+                            <input
+                                id="project-article-search-all"
+                                type="checkbox"
+                                ${Number(project.searchAllArticleData) === 0 ? "" : "checked"}
+                            >
                             <span>${i18n.t("project.searchAllArticleData")}</span>
                         </label>
                     </div>
@@ -843,9 +874,11 @@ async function renderView(
                     id="project-article-list"
                 >
 
-                    ${renderArticleList(articles)}
+                    ${renderArticleList(currentArticleCatalog)}
 
                 </div>
+
+                <div id="project-article-pagination" class="articles-pagination" aria-live="polite"></div>
 
                 </div>
 
@@ -952,8 +985,9 @@ async function renderView(
     registerNodeButtons(projectId);
     registerArticleDragSources();
     registerArticleDropTargets(projectId);
-    registerArticleSearch(articles);
-    registerArticleFavorites(articles, projectId);
+    registerArticleSearch(projectId);
+    registerArticleFavorites(currentArticleCatalog, projectId);
+    renderArticleCatalogPagination(projectId);
     registerNodeArticleCatalogDropTarget(projectId);
     registerProjectArticleSwapDropTargets(projectId);
     registerNodeToggles(projectId);
@@ -1848,6 +1882,23 @@ function syncArticleListHeight() {
 
 }
 
+function renderArticleInfoButton() {
+    const label = escapeAttribute(i18n.t("project.openArticleInfo"));
+    return `
+        <button
+            class="article-info-button"
+            type="button"
+            title="${label}"
+            aria-label="${label}"
+            aria-expanded="false"
+        ><svg class="article-info-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10" fill="currentColor"></circle>
+            <circle cx="12" cy="7.5" r="1.35" fill="#fff"></circle>
+            <path d="M10.7 10.5h2.6v7h-2.6z" fill="#fff"></path>
+        </svg></button>
+    `;
+}
+
 function renderArticleList(
     articles
 ) {
@@ -1865,8 +1916,11 @@ function renderArticleList(
 
             <div class="project-article-number">
 
-                ${article.articleNumber}
-                ${renderSalesStatusWarning(article)}
+                <span>
+                    ${article.articleNumber}
+                    ${renderSalesStatusWarning(article)}
+                </span>
+                ${renderArticleInfoButton()}
 
             </div>
 
@@ -1987,8 +2041,11 @@ function renderFavoriteArticles(
                         <span class="project-article-favorite-text">
 
                             <strong>
-                                ${article.articleNumber}
-                                ${renderSalesStatusWarning(article)}
+                                <span>
+                                    ${article.articleNumber}
+                                    ${renderSalesStatusWarning(article)}
+                                </span>
+                                ${renderArticleInfoButton()}
                             </strong>
 
                             <span>
@@ -3592,6 +3649,8 @@ function renderNodeArticle(
 
             ${renderNodeRequirementBadges(fullArticle, quantity, nodeArticle)}
 
+            ${renderArticleInfoButton()}
+
             <div class="node-article-menu">
 
                 <button
@@ -3604,6 +3663,13 @@ function renderNodeArticle(
                 </button>
 
                 <div class="node-article-menu-options">
+
+                    <button
+                        type="button"
+                        data-action="article-info"
+                    >
+                        ${i18n.t("project.openArticleInfo")}
+                    </button>
 
                     <button
                         type="button"
@@ -6132,6 +6198,13 @@ function generateHandler(
 
                 }
 
+                if (input.id === "project-article-search-all") {
+                    currentProject = {
+                        ...(currentProject ?? {}),
+                        searchAllArticleData: input.checked ? 1 : 0
+                    };
+                }
+
                 clearTimeout(
                     saveTimeout
                 );
@@ -6150,6 +6223,16 @@ function generateHandler(
 
             }
         );
+
+        if (input.id === "project-article-search-all") {
+            input.addEventListener(
+                "change",
+                () => {
+                    clearTimeout(saveTimeout);
+                    saveProject(projectId, getProjectFormData());
+                }
+            );
+        }
 
     });
 
@@ -6314,6 +6397,9 @@ function openTenderExportModal() {
                     <label><input type="radio" name="format" value="gaeb"> GAEB XML</label>
                     <label><input type="radio" name="format" value="both"> ${i18n.t("project.tenderBoth")}</label>
                 </fieldset>
+                <p class="project-tender-gaeb-warning" hidden>
+                    ${i18n.t("project.tenderGaebWarning")}
+                </p>
                 <fieldset class="project-tender-gaeb-types">
                     <legend>${i18n.t("project.tenderGaebType")}</legend>
                     <label><input type="radio" name="gaebType" value="81"> X81 – ${i18n.t("project.tenderX81")}</label>
@@ -6346,6 +6432,7 @@ function openTenderExportModal() {
             const usesGaeb = format !== "word";
             const gaebType = modal.querySelector("input[name=gaebType]:checked").value;
             const requiresPrices = gaebType === "82" || gaebType === "84";
+            modal.querySelector(".project-tender-gaeb-warning").hidden = !usesGaeb;
             const noPrices = modal.querySelector("input[name=prices][value=none]");
             const listPrices = modal.querySelector("input[name=prices][value=list]");
             modal.querySelectorAll("input[name=gaebType]").forEach(input => {
@@ -6748,6 +6835,11 @@ function getProjectFormData() {
             document.getElementById(
                 "project-discount"
             ).value || 0,
+
+        searchAllArticleData:
+            document.getElementById(
+                "project-article-search-all"
+            )?.checked !== false,
 
         description:
             document.getElementById(
@@ -7466,8 +7558,23 @@ function placeNodeArticleAtDropPlacement(
     );
 }
 
+function mergeArticleRecords(...collections) {
+
+    const recordsByNumber = new Map();
+
+    collections
+        .flatMap(collection => Array.isArray(collection) ? collection : [])
+        .forEach(article => {
+            const key = String(article?.articleNumber ?? "");
+            if (key) recordsByNumber.set(key, article);
+        });
+
+    return Array.from(recordsByNumber.values());
+
+}
+
 function registerArticleSearch(
-    articles
+    projectId
 ) {
 
     const search =
@@ -7482,45 +7589,117 @@ function registerArticleSearch(
     }
 
     const searchAll = document.getElementById("project-article-search-all");
-    const filterArticles = () => {
+    let searchTimeout = null;
+    const loadCatalogForCurrentSearch = () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = null;
+        return loadProjectArticleCatalogPage(projectId, {
+            search: search.value,
+            offset: 0,
+            allFields: searchAll?.checked !== false
+        });
+    };
+    const loadSearchResults = () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            searchTimeout = null;
+            loadCatalogForCurrentSearch();
+        }, 180);
+    };
 
-            const searchQuery =
-                normalizeSearchText(
-                    search.value
-                );
+    search.addEventListener("input", loadSearchResults);
+    searchAll?.addEventListener("change", event => {
+        event.stopPropagation();
+        loadCatalogForCurrentSearch();
+    });
 
-            document
-                .querySelectorAll(
-                    ".project-article"
-                )
-                .forEach(articleElement => {
+}
 
-                    const article =
-                        articles.find(item =>
-                            String(item.articleNumber)
-                            ===
-                            String(articleElement.dataset.articleNumber)
-                        );
+async function loadProjectArticleCatalogPage(
+    projectId,
+    { search = currentArticleCatalogSearch, offset = 0, allFields = true } = {}
+) {
 
-                    const haystack = getArticleSearchText(article, searchAll?.checked);
+    const requestId = ++articleCatalogRequestId;
+    const params = new URLSearchParams({
+        limit: String(projectArticlePageSize),
+        offset: String(Math.max(Number(offset) || 0, 0)),
+        search: String(search ?? ""),
+        allFields: allFields ? "1" : "0"
+    });
+    const response = await fetch(`/api/articles?${params.toString()}`);
 
-                    const matches =
-                        searchQuery.length === 0
-                        ||
-                        haystack.includes(
-                            searchQuery
-                        );
+    if (!response.ok || requestId !== articleCatalogRequestId) return;
 
-                    articleElement.style.display =
-                        matches
-                            ? ""
-                            : "none";
+    const articles = await response.json();
+    if (requestId !== articleCatalogRequestId) return;
 
-                });
-        };
+    currentArticleCatalog = Array.isArray(articles) ? articles : [];
+    currentArticleCatalogTotal = Number(
+        response.headers.get("X-Total-Count")
+    ) || currentArticleCatalog.length;
+    currentArticleCatalogOffset = Math.max(Number(offset) || 0, 0);
+    currentArticleCatalogSearch = String(search ?? "");
+    currentArticles = mergeArticleRecords(currentArticles, currentArticleCatalog);
 
-    search.addEventListener("input", filterArticles);
-    searchAll?.addEventListener("change", filterArticles);
+    const list = document.getElementById("project-article-list");
+    if (list) list.innerHTML = renderArticleList(currentArticleCatalog);
+
+    registerArticleDragSources();
+    registerArticleFavoriteButtons(currentArticleCatalog, projectId);
+    renderArticleCatalogPagination(projectId);
+
+}
+
+function renderArticleCatalogPagination(projectId) {
+
+    const container = document.getElementById("project-article-pagination");
+    if (!container) return;
+
+    const pageCount = Math.max(
+        Math.ceil(currentArticleCatalogTotal / projectArticlePageSize),
+        1
+    );
+    const currentPage = Math.floor(
+        currentArticleCatalogOffset / projectArticlePageSize
+    ) + 1;
+
+    if (currentArticleCatalogTotal <= projectArticlePageSize) {
+        container.hidden = true;
+        container.innerHTML = "";
+        return;
+    }
+
+    container.hidden = false;
+    container.innerHTML = `
+        <button id="project-article-page-previous" type="button" ${currentPage <= 1 ? "disabled" : ""}>
+            ${i18n.t("articles.pagePrevious")}
+        </button>
+        <span>${i18n.t("articles.pageInfo")
+            .replace("{page}", currentPage)
+            .replace("{pages}", pageCount)
+            .replace("{count}", currentArticleCatalogTotal)}</span>
+        <button id="project-article-page-next" type="button" ${currentPage >= pageCount ? "disabled" : ""}>
+            ${i18n.t("articles.pageNext")}
+        </button>
+    `;
+
+    document.getElementById("project-article-page-previous")?.addEventListener(
+        "click",
+        () => loadProjectArticleCatalogPage(projectId, {
+            search: currentArticleCatalogSearch,
+            offset: currentArticleCatalogOffset - projectArticlePageSize,
+            allFields: document.getElementById("project-article-search-all")?.checked !== false
+        })
+    );
+    document.getElementById("project-article-page-next")?.addEventListener(
+        "click",
+        () => loadProjectArticleCatalogPage(projectId, {
+            search: currentArticleCatalogSearch,
+            offset: currentArticleCatalogOffset + projectArticlePageSize,
+            allFields: document.getElementById("project-article-search-all")?.checked !== false
+        })
+    );
 
 }
 
@@ -7630,7 +7809,7 @@ function registerArticleFavoriteButtons(
                     );
 
                     renderArticleFavoritesPanel(
-                        articles,
+                        currentArticles,
                         projectId
                     );
 
@@ -7691,16 +7870,16 @@ function renderArticleFavoritesPanel(
 
     favorites.innerHTML =
         renderFavoriteArticles(
-            articles
+            currentArticles
         );
 
     registerArticleFavoritesToggle(
-        articles,
+        currentArticles,
         projectId
     );
 
     registerFavoriteArticleRemoveButtons(
-        articles,
+        currentArticles,
         projectId
     );
 
@@ -7735,7 +7914,7 @@ function registerArticleFavoritesToggle(
             );
 
             renderArticleFavoritesPanel(
-                articles,
+                currentArticles,
                 projectId
             );
 
@@ -7772,7 +7951,7 @@ function registerFavoriteArticleRemoveButtons(
                     favoriteArticleNumbers.delete(articleNumber);
                     saveFavoriteArticleNumbers(favoriteArticleNumbers);
                     syncArticleFavoriteButtons(articleNumber, false);
-                    renderArticleFavoritesPanel(articles, projectId);
+                    renderArticleFavoritesPanel(currentArticles, projectId);
 
                 }
             );
@@ -10962,6 +11141,14 @@ function registerNodeArticleMenus(
 
                     }
 
+                    if (action === "article-info") {
+                        showArticleInfoCard(
+                            article,
+                            article.querySelector(".article-info-button")
+                        );
+                        return;
+                    }
+
                     if (action === "create-label-template") {
                         const created = await openProjectLabelTemplateEditor({
                             initialLabels: currentProjectArticleLabels.filter(label =>
@@ -11350,87 +11537,34 @@ function registerNodeArticleInfoCards() {
 
     view.dataset.articleInfoCardsRegistered = "true";
 
-    view.addEventListener("pointerover", event => {
+    view.addEventListener("click", event => {
+        const infoButton = event.target.closest?.(".article-info-button");
+        if (!infoButton) return;
 
-        if (
-            event.target.closest?.(
-                ".node-article-menu, .node-article-quantity-input, "
-                + ".article-favorite-toggle, .project-article-favorite-remove"
-            )
-        ) {
-
-            scheduleArticleInfoCardHide();
-            return;
-
-        }
-
-        const articleElement =
-            getArticleInfoTarget(event.target);
-
-        if (
-            !articleElement
-            || articleElement.contains(event.relatedTarget)
-        ) {
-
-            return;
-
-        }
-
-        scheduleArticleInfoCard(
-            articleElement,
-            articleInfoCardDelay,
-            {
-                x: event.clientX,
-                y: event.clientY
-            }
+        const articleElement = infoButton.closest(
+            ".node-article, .project-article, .project-article-favorite"
         );
+        if (!articleElement) return;
 
-    });
+        event.preventDefault();
+        event.stopPropagation();
 
-    view.addEventListener("pointerout", event => {
-
-        const articleElement =
-            getArticleInfoTarget(event.target);
         if (
-            !articleElement
-            || articleElement.contains(event.relatedTarget)
+            activeArticleInfoCard?.dataset.infoTargetKey
+            === getArticleInfoTargetKey(articleElement)
         ) {
-
+            hideArticleInfoCard(true);
             return;
-
         }
 
-        scheduleArticleInfoCardHide();
-
+        showArticleInfoCard(articleElement, infoButton);
     });
 
-    view.addEventListener("focusin", event => {
-
-        const articleElement =
-            getArticleInfoTarget(event.target);
-
-        if (articleElement) {
-
-            scheduleArticleInfoCard(articleElement, 250);
-
-        }
-
-    });
-
-    view.addEventListener("focusout", event => {
-
-        const articleElement =
-            getArticleInfoTarget(event.target);
-
-        if (
-            articleElement
-            && !articleElement.contains(event.relatedTarget)
-        ) {
-
-            scheduleArticleInfoCardHide();
-
-        }
-
+    document.addEventListener("pointerdown", event => {
+        if (!activeArticleInfoCard) return;
+        if (activeArticleInfoCard.contains(event.target)) return;
+        if (event.target.closest?.(".article-info-button")) return;
+        hideArticleInfoCard(true);
     });
 
     view.addEventListener("keydown", event => {
@@ -11442,33 +11576,6 @@ function registerNodeArticleInfoCards() {
         }
 
     });
-
-}
-
-function getArticleInfoTarget(
-    target
-) {
-
-    if (!target?.closest) {
-
-        return null;
-
-    }
-
-    if (
-        target.closest(
-            ".node-article-menu, .node-article-quantity-input, "
-            + ".article-favorite-toggle, .project-article-favorite-remove"
-        )
-    ) {
-
-        return null;
-
-    }
-
-    return target.closest(
-        ".node-article, .project-article, .project-article-favorite"
-    );
 
 }
 
@@ -11486,50 +11593,7 @@ function getArticleInfoTargetKey(
 
 }
 
-function scheduleArticleInfoCard(
-    articleElement,
-    delay,
-    pointerPosition = null
-) {
-
-    clearTimeout(articleInfoCardHideTimer);
-    clearTimeout(articleInfoCardShowTimer);
-
-    if (
-        activeArticleInfoCard?.dataset.infoTargetKey
-        === getArticleInfoTargetKey(articleElement)
-    ) {
-
-        return;
-
-    }
-
-    articleInfoCardShowTimer = setTimeout(
-        () => showArticleInfoCard(
-            articleElement,
-            pointerPosition
-        ),
-        delay
-    );
-
-}
-
-function scheduleArticleInfoCardHide() {
-
-    clearTimeout(articleInfoCardShowTimer);
-    clearTimeout(articleInfoCardHideTimer);
-
-    articleInfoCardHideTimer = setTimeout(
-        () => hideArticleInfoCard(),
-        articleInfoCardHideDelay
-    );
-
-}
-
 function hideArticleInfoCard(immediately = false) {
-
-    clearTimeout(articleInfoCardShowTimer);
-    clearTimeout(articleInfoCardHideTimer);
 
     if (!activeArticleInfoCard) return;
 
@@ -11539,18 +11603,32 @@ function hideArticleInfoCard(immediately = false) {
     if (immediately) {
 
         card.remove();
+        document
+            .querySelectorAll(".article-info-button[aria-expanded='true']")
+            .forEach(button => {
+                button.setAttribute("aria-expanded", "false");
+                button.setAttribute("title", i18n.t("project.openArticleInfo"));
+                button.setAttribute("aria-label", i18n.t("project.openArticleInfo"));
+            });
         return;
 
     }
 
     card.classList.remove("visible");
+    document
+        .querySelectorAll(".article-info-button[aria-expanded='true']")
+        .forEach(button => {
+            button.setAttribute("aria-expanded", "false");
+            button.setAttribute("title", i18n.t("project.openArticleInfo"));
+            button.setAttribute("aria-label", i18n.t("project.openArticleInfo"));
+        });
     setTimeout(() => card.remove(), 120);
 
 }
 
 function showArticleInfoCard(
     articleElement,
-    pointerPosition = null
+    triggerElement
 ) {
 
     if (!articleElement.isConnected) return;
@@ -11630,7 +11708,7 @@ function showArticleInfoCard(
         getArticleInfoTargetKey(articleElement);
     card.dataset.articleNumber =
         articleElement.dataset.articleNumber;
-    card.setAttribute("role", "tooltip");
+    card.setAttribute("role", "dialog");
     card.innerHTML = `
         <div class="node-article-info-content">
             <div class="node-article-info-header">
@@ -11659,16 +11737,21 @@ function showArticleInfoCard(
         </div>
     `;
 
-    card.addEventListener("pointerenter", () => {
-        clearTimeout(articleInfoCardHideTimer);
-    });
-    card.addEventListener("pointerleave", scheduleArticleInfoCardHide);
     document.body.append(card);
     activeArticleInfoCard = card;
+    document
+        .querySelectorAll(".article-info-button[aria-expanded='true']")
+        .forEach(button => button.setAttribute("aria-expanded", "false"));
+    triggerElement
+        ?.setAttribute("aria-expanded", "true");
+    triggerElement
+        ?.setAttribute("title", i18n.t("project.closeArticleInfo"));
+    triggerElement
+        ?.setAttribute("aria-label", i18n.t("project.closeArticleInfo"));
     positionArticleInfoCard(
         card,
         articleElement,
-        pointerPosition
+        triggerElement
     );
     requestAnimationFrame(() => card.classList.add("visible"));
 
@@ -11714,22 +11797,15 @@ function formatArticleInfoPrice(value, currency) {
 function positionArticleInfoCard(
     card,
     articleElement,
-    pointerPosition = null
+    triggerElement = null
 ) {
 
     const margin = 12;
-    const anchor = articleElement.getBoundingClientRect();
+    const anchorElement = triggerElement?.getBoundingClientRect
+        ? triggerElement
+        : articleElement;
+    const anchor = anchorElement.getBoundingClientRect();
     const cardRect = card.getBoundingClientRect();
-    const hasPointerPosition =
-        Number.isFinite(Number(pointerPosition?.x))
-        &&
-        Number.isFinite(Number(pointerPosition?.y));
-    const pointerX = hasPointerPosition
-        ? Number(pointerPosition.x)
-        : null;
-    const pointerY = hasPointerPosition
-        ? Number(pointerPosition.y)
-        : null;
     const maxLeft = Math.max(
         margin,
         window.innerWidth - cardRect.width - margin
@@ -11746,162 +11822,31 @@ function positionArticleInfoCard(
         Math.max(margin, value),
         maxTop
     );
-    const coversPointer = (left, top) =>
-        hasPointerPosition
-        &&
-        pointerX >= left
-        &&
-        pointerX <= left + cardRect.width
-        &&
-        pointerY >= top
-        &&
-        pointerY <= top + cardRect.height;
-    const targetType = articleElement.matches(
-        ".node-article"
-    )
-        ? "project-structure"
-        : articleElement.matches(
-            ".project-article-favorite"
-        )
-            ? "favorite"
-            : "article-table";
-    let left;
-    let opensToRight;
-    let top;
-    let anchorY;
+    const rightPosition = anchor.right + margin;
+    const leftPosition = anchor.left - cardRect.width - margin;
+    const fitsRight = rightPosition <= maxLeft;
+    const fitsLeft = leftPosition >= margin;
+    const edgeOpensToRight = fitsRight || !fitsLeft;
+    const edgeLeft = clampLeft(edgeOpensToRight ? rightPosition : leftPosition);
+    const edgeTop = clampTop(
+        anchor.top + anchor.height / 2 - cardRect.height / 2
+    );
+    const edgeAnchorY = anchor.top + anchor.height / 2;
 
-    if (targetType === "project-structure") {
-
-        const menu = articleElement.querySelector(
-            ".node-article-menu"
-        );
-        const menuRect = menu?.getBoundingClientRect()
-            || anchor;
-
-        left = clampLeft(
-            menuRect.right + margin
-        );
-        opensToRight = true;
-        top = clampTop(menuRect.top);
-        anchorY = menuRect.top + menuRect.height / 2;
-
-    } else if (targetType === "article-table") {
-
-        const tableRightPosition =
-            anchor.left + anchor.width / 2 + margin;
-        const tableTop = clampTop(anchor.top);
-        const canUseTablePosition =
-            tableRightPosition <= maxLeft
-            &&
-            !coversPointer(
-                tableRightPosition,
-                tableTop
-            );
-
-        if (canUseTablePosition) {
-
-            left = tableRightPosition;
-            opensToRight = true;
-            top = tableTop;
-            anchorY = anchor.top + anchor.height / 2;
-
-        } else {
-
-            const rightPosition =
-                hasPointerPosition
-                    ? pointerX + margin
-                    : anchor.right + margin;
-            const leftPosition =
-                hasPointerPosition
-                    ? pointerX - cardRect.width - margin
-                    : anchor.left - cardRect.width - margin;
-
-            if (
-                rightPosition <= maxLeft
-            ) {
-
-                left = rightPosition;
-                opensToRight = true;
-
-            } else if (leftPosition >= margin) {
-
-                left = leftPosition;
-                opensToRight = false;
-
-            } else {
-
-                left = clampLeft(rightPosition);
-                opensToRight = true;
-
-            }
-
-            top = hasPointerPosition
-                ? clampTop(pointerY - 18)
-                : tableTop;
-            anchorY = hasPointerPosition
-                ? pointerY
-                : anchor.top + anchor.height / 2;
-
-        }
-
-    } else {
-
-        const rightPosition =
-            Math.max(
-                hasPointerPosition
-                    ? pointerX + margin
-                    : 0,
-                anchor.right + margin
-            );
-        const leftPosition =
-            anchor.left - cardRect.width - margin;
-
-        if (
-            rightPosition <= maxLeft
-        ) {
-
-            left = rightPosition;
-            opensToRight = true;
-
-        } else if (
-            leftPosition >= margin
-        ) {
-
-            left = leftPosition;
-            opensToRight = false;
-
-        } else {
-
-            left = anchor.right + margin;
-            opensToRight = true;
-
-            if (left > maxLeft) {
-
-                left = anchor.left - cardRect.width - margin;
-                opensToRight = false;
-
-            }
-
-        }
-
-        left = clampLeft(left);
-        top = hasPointerPosition
-            ? clampTop(pointerY - 18)
-            : clampTop(anchor.top);
-        anchorY = anchor.top + anchor.height / 2;
-
-    }
-
-    const anchorOffset = Math.min(
-        Math.max(18, anchorY - top),
+    card.classList.toggle(
+        "edge-positioned",
+        !fitsRight && !fitsLeft
+    );
+    const edgeAnchorOffset = Math.min(
+        Math.max(18, edgeAnchorY - edgeTop),
         Math.max(18, cardRect.height - 18)
     );
 
-    card.classList.toggle("opens-right", opensToRight);
-    card.classList.toggle("opens-left", !opensToRight);
-    card.style.setProperty("--article-info-anchor-y", `${anchorOffset}px`);
-    card.style.left = `${Math.max(margin, left)}px`;
-    card.style.top = `${top}px`;
+    card.classList.toggle("opens-right", edgeOpensToRight);
+    card.classList.toggle("opens-left", !edgeOpensToRight);
+    card.style.setProperty("--article-info-anchor-y", `${edgeAnchorOffset}px`);
+    card.style.left = `${edgeLeft}px`;
+    card.style.top = `${edgeTop}px`;
 
 }
 

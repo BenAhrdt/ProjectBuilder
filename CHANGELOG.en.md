@@ -2,6 +2,22 @@
 
 All notable changes to ProjectBuilder are documented here.
 
+## 1.5.88 - 2026-12-04
+
+### Added
+
+- The article list in the project structure is now loaded page by page while
+  search still covers the complete article catalogue.
+- A consistent round blue info icon now opens article details by click in the
+  project tree, article list, favorites, and article management.
+
+### Changed
+
+- Toggling "Search all article data" refreshes the results immediately and the
+  setting remains stored per project.
+- The article-number column in the project structure has more space.
+- The GAEB export now states that it has not yet been verified.
+
 ## 1.5.87 - 2026-12-03
 
 ### Fixed

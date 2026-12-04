@@ -2,6 +2,23 @@
 
 Aquí se documentan todos los cambios importantes de ProjectBuilder.
 
+## 1.5.88 - 04.12.2026
+
+### Añadido
+
+- La lista de artículos de la estructura del proyecto se carga ahora por
+  páginas, manteniendo la búsqueda en todo el catálogo.
+- Un icono de información azul y redondo unifica la apertura de los detalles
+  de los artículos en el árbol, la lista, los favoritos y la gestión de
+  artículos.
+
+### Cambiado
+
+- El cambio de "Buscar en todos los datos del artículo" actualiza los
+  resultados inmediatamente y la configuración se conserva por proyecto.
+- La columna del número de artículo en la estructura tiene más espacio.
+- La exportación GAEB indica ahora que todavía no ha sido verificada.
+
 ## 1.5.87 - 03.12.2026
 
 ### Corregido

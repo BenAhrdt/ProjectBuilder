@@ -22,6 +22,10 @@ export function buildProjectFilePayload({
             customerSalesforceId: project.customerSalesforceId ?? null,
             name: project.name ?? "", description: project.description ?? "",
             projectDiscount: project.projectDiscount ?? 0,
+            searchAllArticleData: project.searchAllArticleData == null
+                ? true
+                : Boolean(project.searchAllArticleData)
+                    && Number(project.searchAllArticleData) !== 0,
             overviewColors: project.overviewColors ?? "{}",
             salesforceOpportunityId: project.salesforceOpportunityId ?? null,
             salesforceQuoteId: project.salesforceQuoteId ?? null

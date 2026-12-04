@@ -305,7 +305,7 @@
 
     padding: 4px 8px;
 
-    grid-column: 3;
+    grid-column: 4;
 
     width: 100%;
 
@@ -343,7 +343,7 @@
 
     align-items: center;
 
-    grid-template-columns: minmax(0, 1fr) 20px 74px;
+    grid-template-columns: minmax(0, 1fr) 20px 22px 74px;
 
     gap: 8px;
 

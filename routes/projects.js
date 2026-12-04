@@ -1426,7 +1426,9 @@ router.put(
 
                 projectDiscount = @projectDiscount,
 
-                overviewColors = COALESCE(@overviewColors, overviewColors)
+                overviewColors = COALESCE(@overviewColors, overviewColors),
+
+                searchAllArticleData = @searchAllArticleData
 
             WHERE id = @id
 
@@ -1452,7 +1454,14 @@ router.put(
                     ? null
                     : typeof req.body.overviewColors === "string"
                         ? req.body.overviewColors
-                        : JSON.stringify(req.body.overviewColors ?? {})
+                        : JSON.stringify(req.body.overviewColors ?? {}),
+
+            searchAllArticleData:
+                req.body.searchAllArticleData === undefined
+                    ? 1
+                    : req.body.searchAllArticleData
+                        ? 1
+                        : 0
 
         });
 
@@ -2195,6 +2204,7 @@ function importProjectPayload(payload, options = {}) {
                         name,
                         description,
                         projectDiscount,
+                        searchAllArticleData,
                         overviewColors,
                         salesforceOpportunityId,
                         salesforceQuoteId,
@@ -2206,6 +2216,7 @@ function importProjectPayload(payload, options = {}) {
                         @name,
                         @description,
                         @projectDiscount,
+                        @searchAllArticleData,
                         @overviewColors,
                         @salesforceOpportunityId,
                         @salesforceQuoteId,
@@ -2290,6 +2301,12 @@ function importProjectPayload(payload, options = {}) {
                         payload.project.description ?? "",
                     projectDiscount:
                         payload.project.projectDiscount ?? 0,
+                    searchAllArticleData:
+                        payload.project.searchAllArticleData === undefined
+                            ? 1
+                            : payload.project.searchAllArticleData
+                                ? 1
+                                : 0,
                     overviewColors:
                         typeof payload.project.overviewColors === "string"
                             ? payload.project.overviewColors
@@ -7922,7 +7939,7 @@ function replaceProjectPayload(projectId, payload, options = {}) {
 
         const customerId = getImportCustomerId(payload.project);
         database.projects.prepare(`
-            UPDATE projects SET customerId = ?, name = ?, description = ?, projectDiscount = ?, overviewColors = ?,
+            UPDATE projects SET customerId = ?, name = ?, description = ?, projectDiscount = ?, searchAllArticleData = ?, overviewColors = ?,
                 salesforceOpportunityId = ?, salesforceQuoteId = ?, salesforceSyncedAt = ?
             WHERE id = ?
         `).run(
@@ -7930,6 +7947,11 @@ function replaceProjectPayload(projectId, payload, options = {}) {
             payload.project.name ?? "Importiertes Projekt",
             payload.project.description ?? "",
             payload.project.projectDiscount ?? 0,
+            payload.project.searchAllArticleData === undefined
+                ? 1
+                : payload.project.searchAllArticleData
+                    ? 1
+                    : 0,
             typeof payload.project.overviewColors === "string"
                 ? payload.project.overviewColors
                 : JSON.stringify(payload.project.overviewColors ?? {}),

@@ -2,6 +2,14 @@
 
 All notable changes to ProjectBuilder are documented here.
 
+## 1.5.89 - 2026-12-04
+
+### Fixed
+
+- RD96 remote displays no longer require GridVis items or commissioning.
+- UMG 811 devices are classified as commissioning type 1.
+- Regression tests preserve the existing one-item-per-module MF8 calculation.
+
 ## 1.5.88 - 2026-12-04
 
 ### Added

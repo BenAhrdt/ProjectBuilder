@@ -11,6 +11,14 @@ test("GridVis-Items werden für UMG 800 und Strommessmodule abgeleitet", () => {
     assert.equal(inferGridVisItems({ manufacturerType: "Modul 800-CT8-LP" }), 1);
     assert.equal(inferGridVisItems({ manufacturerType: "Modul 800-CT24" }), 3);
     assert.equal(inferGridVisItems({ manufacturerType: "800-CT12-SVD" }), 1.5);
+    assert.equal(inferGridVisItems({ manufacturerType: "Modul 800-MF8 (CE)" }), 1);
+});
+
+test("RD96 als Display benoetigt kein GridVis-Item", () => {
+    assert.equal(inferGridVisItems({
+        articleNumber: "5231212",
+        manufacturerType: "RD96 abgesetztes Display fuer UMG 800/801"
+    }), 0);
 });
 
 test("sonstige Messgeräte und Module benötigen ein Item", () => {

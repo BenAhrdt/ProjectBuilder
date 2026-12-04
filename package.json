@@ -1,6 +1,6 @@
 {
   "name": "projectbuilder",
-  "version": "1.5.88",
+  "version": "1.5.89",
   "type": "module",
   "description": "",
   "main": "electron/main.js",

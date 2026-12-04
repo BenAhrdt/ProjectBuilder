@@ -11,6 +11,10 @@ test("assigns the configured commissioning types to device families", () => {
         1
     );
     assert.equal(
+        getCommissioningType({ manufacturerType: "UMG 811" }),
+        1
+    );
+    assert.equal(
         getCommissioningType({
             manufacturerType: "UMG 800",
             description: "Modular erweiterbarer Energieanalysator UMG 800"
@@ -38,6 +42,13 @@ test("assigns the configured commissioning types to device families", () => {
     );
     assert.equal(
         getCommissioningType({ manufacturerType: "Modul 96-RCM-E" }),
+        null
+    );
+    assert.equal(
+        getCommissioningType({
+            articleNumber: "5231212",
+            manufacturerType: "RD96 abgesetztes Display fuer UMG 800/801"
+        }),
         null
     );
     assert.equal(

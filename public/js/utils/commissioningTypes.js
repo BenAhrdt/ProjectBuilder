@@ -71,6 +71,12 @@ export function getCommissioningType(article = {}) {
         return null;
     }
 
+    // RD96 is a remote display, not a device to be commissioned. Its
+    // reference to UMG 800/801 must not classify it as a type 1 device.
+    if (identityText.includes("rd96") || articleNumber === "5231212") {
+        return null;
+    }
+
     // Das Modul 96-RCM-E ist die bislang einzige Ausnahme unter den
     // Messmodulen: Es benoetigt keine Inbetriebnahme.
     if (/(?:modul|module)96rcm/.test(identityText)) return null;
@@ -93,7 +99,7 @@ export function getCommissioningType(article = {}) {
     }
 
     if (
-        /umg(?:508|509|511|512|604|605|800|801|806)/.test(identityText)
+        /umg(?:508|509|511|512|604|605|800|801|806|811)/.test(identityText)
         || identityText.includes("rcm202ab")
         || identityText.includes("rcm201rogo")
     ) {
@@ -111,7 +117,7 @@ export function getCommissioningType(article = {}) {
     }
 
     if (
-        /umg(?:508|509|511|512|604|605|800|801|806)/.test(text)
+        /umg(?:508|509|511|512|604|605|800|801|806|811)/.test(text)
         || text.includes("rcm202ab")
         || text.includes("rcm201rogo")
     ) {

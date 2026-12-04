@@ -9,7 +9,8 @@ const ZERO_ITEM_PATTERNS = [
 const ZERO_ITEM_NAME_PATTERNS = [
     /\bCT[-\s]*AC[-\s]*RCM[-\s]*\d/i,
     /\b800[-\s]*CON\b/i,
-    /\b96[-\s]*RCM[-\s]*E\b/i
+    /\b96[-\s]*RCM[-\s]*E\b/i,
+    /\bRD[-\s]*96\b/i
 ];
 
 const METER_PATTERNS = [
@@ -39,7 +40,10 @@ export function inferGridVisItems(article = {}) {
 
     if (/^UMG\s*800$/i.test(name)) return 0;
 
-    if (ZERO_ITEM_NAME_PATTERNS.some(pattern => pattern.test(name))) return 0;
+    if (
+        articleNumber === "5231212"
+        || ZERO_ITEM_NAME_PATTERNS.some(pattern => pattern.test(name))
+    ) return 0;
 
     if (ZERO_ITEM_PATTERNS.some(pattern => pattern.test(text))) return 0;
 

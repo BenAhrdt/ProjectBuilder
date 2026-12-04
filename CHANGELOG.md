@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an ProjectBuilder werden in dieser Datei dokumentiert.
 
+## 1.5.89 - 04.12.2026
+
+### Behoben
+
+- RD96-Displays benoetigen weder GridVis-Items noch eine Inbetriebnahme.
+- UMG-811-Geraete werden als Inbetriebnahme Typ 1 erkannt.
+- Regressionstests sichern die bestehende MF8-Zuordnung mit einem Item pro Modul.
+
 ## 1.5.88 - 04.12.2026
 
 ### Hinzugefügt

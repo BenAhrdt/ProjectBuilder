@@ -2,6 +2,14 @@
 
 Aquí se documentan todos los cambios importantes de ProjectBuilder.
 
+## 1.5.89 - 04.12.2026
+
+### Corregido
+
+- Las pantallas remotas RD96 ya no requieren Items de GridVis ni puesta en marcha.
+- Los equipos UMG 811 se clasifican como puesta en marcha de tipo 1.
+- Las pruebas de regresion mantienen el calculo existente de un Item por modulo MF8.
+
 ## 1.5.88 - 04.12.2026
 
 ### Añadido

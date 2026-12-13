@@ -20,20 +20,27 @@
     },
     {
       "id": "neujahr-2027",
-      "revision": 1,
+      "revision": 2,
       "enabled": true,
       "display": {
         "mode": "period",
         "repeat": "startup"
       },
-      "validFrom": "2027-01-01T00:00:00+01:00",
+      "validFrom": "2026-12-13T00:00:00+01:00",
       "validUntil": "2027-01-31T23:59:59+01:00",
       "title": "Frohes neues Jahr 2027",
       "message": "Allen Mitarbeiterinnen und Mitarbeitern ein frohes neues Jahr 2027!",
       "image": {
         "url": "https://raw.githubusercontent.com/BenAhrdt/ProjectBuilder/main/notification/new-year-2027.png",
         "alt": "Neujahrsgruß von Janitza"
-      }
+      },
+      "actions": [
+        {
+          "type": "command",
+          "command": "salesforce.updateArticles",
+          "label": "Artikel aus Salesforce aktualisieren"
+        }
+      ]
     }
   ]
 }

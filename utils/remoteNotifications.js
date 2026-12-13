@@ -8,6 +8,7 @@ const CACHE_DURATION_MS = 5 * 60 * 1000;
 const FAILURE_CACHE_DURATION_MS = 30 * 1000;
 const FETCH_TIMEOUT_MS = 5000;
 const MAX_NOTIFICATIONS = 50;
+const MAX_ACTIONS = 5;
 const MAX_TITLE_LENGTH = 300;
 const MAX_MESSAGE_LENGTH = 20000;
 
@@ -108,24 +109,42 @@ function normalizeNotification(item) {
         }
     }
 
-    const actionSource = item.action && typeof item.action === "object"
-        ? item.action
-        : null;
-    let action = null;
-    if (actionSource) {
-        const actionUrl = String(actionSource.url ?? "").trim();
-        const actionLabel = normalizeLocalizedValue(actionSource.label, 120);
-        if (actionUrl || actionLabel) {
-            if (!actionUrl || !actionLabel) return null;
-            try {
-                const parsed = new URL(actionUrl);
-                if (parsed.protocol !== "https:") return null;
-            } catch {
-                return null;
+    const actionSources = Array.isArray(item.actions)
+        ? item.actions
+        : item.action && typeof item.action === "object"
+            ? [item.action]
+            : [];
+    const actions = actionSources
+        .slice(0, MAX_ACTIONS)
+        .map(actionSource => {
+            if (!actionSource || typeof actionSource !== "object") return null;
+            const actionLabel = normalizeLocalizedValue(actionSource.label, 120);
+            if (!actionLabel) return null;
+
+            const actionType = String(
+                actionSource.type ?? (actionSource.url ? "link" : "")
+            ).trim().toLowerCase();
+            if (actionType === "link") {
+                const actionUrl = String(actionSource.url ?? "").trim();
+                if (!actionUrl) return null;
+                try {
+                    const parsed = new URL(actionUrl);
+                    if (parsed.protocol !== "https:") return null;
+                } catch {
+                    return null;
+                }
+                return { type: "link", label: actionLabel, url: actionUrl };
             }
-            action = { label: actionLabel, url: actionUrl };
-        }
-    }
+
+            if (actionType === "command") {
+                const command = String(actionSource.command ?? "").trim();
+                if (command !== "salesforce.updateArticles") return null;
+                return { type: "command", label: actionLabel, command };
+            }
+
+            return null;
+        })
+        .filter(Boolean);
 
     const priority = Number.isFinite(Number(item.priority))
         ? Math.max(-1000, Math.min(1000, Number(item.priority)))
@@ -145,7 +164,8 @@ function normalizeNotification(item) {
             imageSource.alt ?? item.imageAlt ?? "",
             300
         ),
-        action,
+        actions,
+        action: actions[0] ?? null,
         priority
     };
 }

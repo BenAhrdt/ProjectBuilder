@@ -71,7 +71,12 @@ lokal im Benutzerverzeichnis als angezeigt gespeichert. Bei `period` und
 die Checkbox im Popup kann nur diese Meldung bis zum Ende des Zeitraums
 unterdrückt werden. Titel und Text können
 als Sprachobjekt für `de`, `en` und `es` hinterlegt werden. Optional sind ein
-HTTPS-Bild (`imageUrl` oder `image.url`) und ein HTTPS-Aktionslink möglich.
+HTTPS-Bild (`imageUrl` oder `image.url`) sowie mehrere sichere Aktionen möglich.
+Aktionen können als HTTPS-Link (`type: "link"`) oder als fest erlaubter interner
+Befehl (`type: "command"`) hinterlegt werden. Freie Shell-Befehle oder JavaScript
+werden nicht ausgeführt. Der aktuelle interne Testbefehl
+`salesforce.updateArticles` öffnet den Artikelbereich und startet den vorhandenen
+Salesforce-Artikelimport nach der üblichen Bestätigung.
 
 Die Datei enthält aktuell eine zeitlich begrenzte Weihnachtsmeldung. Zum
 Veröffentlichen werden JSON und Bild gemeinsam nach GitHub gepusht. Ein temporärer

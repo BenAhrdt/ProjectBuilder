@@ -1700,5 +1700,6 @@ async function editArticlePrice(button) {
 }
 
 export {
-    renderView
+    renderView,
+    importSalesforcePricebook
 };

@@ -1,5 +1,6 @@
 import * as i18n from "./i18n.js";
 import { showNotification } from "./modal.js";
+import { executeNotificationCommand } from "./notificationActions.js";
 
 const STARTUP_POLL_INTERVAL_MS = 250;
 const STARTUP_TIMEOUT_MS = 2 * 60 * 1000;
@@ -98,24 +99,35 @@ async function suppressNotification(notification) {
 }
 
 async function displayNotification(notification) {
-    const action = notification.action
-        ? {
-            label: localizedValue(notification.action.label),
-            url: notification.action.url
-        }
-        : null;
+    const actions = (notification.actions ?? (notification.action ? [notification.action] : []))
+        .map(action => ({
+            ...action,
+            label: localizedValue(action.label)
+        }));
 
     const result = await showNotification({
         title: localizedValue(notification.title),
         message: localizedValue(notification.message),
         imageUrl: notification.imageUrl,
         imageAlt: localizedValue(notification.imageAlt),
-        action,
+        notificationActions: actions,
         allowSuppress: notification.display?.mode === "period",
         suppressText: i18n.t("notifications.dontShowAgain")
     });
 
     if (result?.suppress) await suppressNotification(notification);
+    if (result?.action?.type === "link") {
+        try {
+            const actionUrl = new URL(result.action.url, window.location.href);
+            if (actionUrl.protocol === "https:") {
+                window.open(actionUrl.href, "_blank", "noopener,noreferrer");
+            }
+        } catch {
+            // Invalid action URLs are ignored; the notification is already closed.
+        }
+    } else if (result?.action?.type === "command") {
+        await executeNotificationCommand(result.action.command);
+    }
 }
 
 export async function start() {

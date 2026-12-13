@@ -367,6 +367,7 @@ function showNotification({
     imageUrl = "",
     imageAlt = "",
     action = null,
+    notificationActions = [],
     allowSuppress = false,
     suppressText = i18n.t("notifications.dontShowAgain"),
     closeText = i18n.t("common.close")
@@ -436,31 +437,28 @@ function showNotification({
             actions.appendChild(suppressLabel);
         }
 
-        const finish = value => {
+        const finish = (value, selectedAction = null) => {
             closeActiveModal();
             resolve({
                 result: value,
+                action: selectedAction,
                 suppress: Boolean(suppressCheckbox?.checked)
             });
         };
 
-        if (action?.label && action?.url) {
-            try {
-                const actionUrl = new URL(action.url, window.location.href);
-                if (actionUrl.protocol === "https:") {
-                    const actionButton = document.createElement("button");
-                    actionButton.className = "app-modal-confirm";
-                    actionButton.type = "button";
-                    actionButton.textContent = String(action.label);
-                    actionButton.addEventListener("click", () => {
-                        window.open(actionUrl.href, "_blank", "noopener,noreferrer");
-                        finish("action");
-                    });
-                    actions.appendChild(actionButton);
-                }
-            } catch {
-                // Invalid action URLs are ignored.
-            }
+        const configuredActions = Array.isArray(notificationActions)
+            ? notificationActions
+            : action
+                ? [action]
+                : [];
+        for (const notificationAction of configuredActions) {
+            if (!notificationAction?.label) continue;
+            const actionButton = document.createElement("button");
+            actionButton.className = "app-modal-confirm";
+            actionButton.type = "button";
+            actionButton.textContent = String(notificationAction.label);
+            actionButton.addEventListener("click", () => finish("action", notificationAction));
+            actions.appendChild(actionButton);
         }
 
         const closeButton = document.createElement("button");

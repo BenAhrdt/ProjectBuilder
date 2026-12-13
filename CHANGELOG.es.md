@@ -2,6 +2,19 @@
 
 Aquí se documentan todos los cambios importantes de ProjectBuilder.
 
+## 1.5.91 - 13.12.2026
+
+### Añadido
+
+- Las notificaciones remotas pueden incluir varias acciones seguras, como
+  enlaces HTTPS y la acción interna permitida para actualizar artículos desde
+  Salesforce.
+
+### Modificado
+
+- La notificación de Año Nuevo se muestra regularmente del 01.01.2027 al
+  31.01.2027.
+
 ## 1.5.90 - 13.12.2026
 
 ### Añadido

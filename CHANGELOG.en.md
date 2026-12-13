@@ -2,6 +2,18 @@
 
 All notable changes to ProjectBuilder are documented here.
 
+## 1.5.91 - 2026-12-13
+
+### Added
+
+- Remote notifications can contain multiple safe actions, including HTTPS links
+  and the allowlisted internal action for updating articles from Salesforce.
+
+### Changed
+
+- The New Year notification is scheduled regularly from 2027-01-01 through
+  2027-01-31.
+
 ## 1.5.90 - 2026-12-13
 
 ### Added

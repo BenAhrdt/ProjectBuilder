@@ -26,6 +26,7 @@
     "knowledge.voltageQualityNeutralCurrentHint": "With ideal balanced loading, the fundamental and harmonics not divisible by 3 cancel in the neutral. Harmonic orders divisible by 3 add up; typical spectra mainly contain the 3rd, 9th, 15th ... . The displayed neutral value also includes unbalanced fundamental current.",
     "header.projectname": "Project Builder",
     "common.ok": "OK",
+    "notifications.dontShowAgain": "Do not show this message again",
     "common.cancel": "Cancel",
     "common.save": "Save",
     "common.delete": "Delete",

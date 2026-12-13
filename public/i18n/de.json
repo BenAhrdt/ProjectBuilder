@@ -26,6 +26,7 @@
     "knowledge.voltageQualityNeutralCurrentHint": "Bei ideal symmetrischer Belastung heben sich Grundschwingung und nicht durch 3 teilbare Oberschwingungen im Neutralleiter auf. Durch 3 teilbare Ordnungen addieren sich; in typischen Spektren sind das meist 3., 9., 15. ... . Der angezeigte N-Wert enthält zusätzlich den Anteil aus unsymmetrischen Grundströmen.",
     "header.projectname": "Project Builder",
     "common.ok": "OK",
+    "notifications.dontShowAgain": "Diese Meldung nicht noch einmal anzeigen",
     "common.cancel": "Abbrechen",
     "common.save": "Speichern",
     "common.delete": "Löschen",

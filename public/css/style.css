@@ -208,6 +208,24 @@
     white-space: normal;
 }
 
+.app-notification-suppress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: auto;
+    color: #444;
+    font-size: 13px;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.app-notification-suppress input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    cursor: pointer;
+}
+
 :root {
 
     /* --------------------------------------------------

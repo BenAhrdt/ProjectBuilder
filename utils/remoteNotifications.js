@@ -223,11 +223,16 @@ export async function getActiveNotifications(now = Date.now()) {
 function readState() {
     try {
         const parsed = JSON.parse(fs.readFileSync(getStatePath(), "utf8"));
-        return parsed && typeof parsed === "object" && parsed.shown && typeof parsed.shown === "object"
-            ? parsed
-            : { version: 1, shown: {} };
+        if (!parsed || typeof parsed !== "object") return { version: 1, shown: {}, suppressed: {} };
+        return {
+            version: 1,
+            shown: parsed.shown && typeof parsed.shown === "object" ? parsed.shown : {},
+            suppressed: parsed.suppressed && typeof parsed.suppressed === "object"
+                ? parsed.suppressed
+                : {}
+        };
     } catch {
-        return { version: 1, shown: {} };
+        return { version: 1, shown: {}, suppressed: {} };
     }
 }
 
@@ -250,11 +255,27 @@ export async function claimNotification(id, revision = "1") {
 
     if (!notification) return { claimed: false, reason: "not-active" };
 
+    const state = readState();
+    const stateKey = getNotificationStateKey(notification);
+    const suppression = state.suppressed[stateKey];
+    if (suppression) {
+        const suppressionUntil = suppression.suppressedUntil
+            ? Date.parse(suppression.suppressedUntil)
+            : Number.POSITIVE_INFINITY;
+        if (!Number.isFinite(suppressionUntil) || Date.now() <= suppressionUntil) {
+            return { claimed: false, reason: "suppressed" };
+        }
+        delete state.suppressed[stateKey];
+        try {
+            writeState(state);
+        } catch (error) {
+            console.error("Abgelaufener Benachrichtigungsstatus konnte nicht entfernt werden:", error);
+        }
+    }
+
     const shouldRemember = notification.display.mode === "once"
         || notification.display.repeat === "once";
     if (shouldRemember) {
-        const state = readState();
-        const stateKey = getNotificationStateKey(notification);
         if (state.shown[stateKey]) return { claimed: false, reason: "already-shown" };
 
         state.shown[stateKey] = {
@@ -269,4 +290,30 @@ export async function claimNotification(id, revision = "1") {
     }
 
     return { claimed: true, notification };
+}
+
+export async function suppressNotification(id, revision = "1") {
+    const notifications = await getActiveNotifications();
+    const notification = notifications.find(item =>
+        item.id === String(id ?? "")
+        && item.revision === String(revision ?? "1")
+    );
+
+    if (!notification || notification.display.mode !== "period") {
+        return { suppressed: false, reason: "not-period-notification" };
+    }
+
+    const state = readState();
+    state.suppressed[getNotificationStateKey(notification)] = {
+        suppressedAt: new Date().toISOString(),
+        suppressedUntil: notification.validUntil
+    };
+    try {
+        writeState(state);
+    } catch (error) {
+        console.error("Benachrichtigung konnte nicht unterdrückt werden:", error);
+        return { suppressed: false, reason: "state-unavailable" };
+    }
+
+    return { suppressed: true };
 }

@@ -367,6 +367,8 @@ function showNotification({
     imageUrl = "",
     imageAlt = "",
     action = null,
+    allowSuppress = false,
+    suppressText = i18n.t("notifications.dontShowAgain"),
     closeText = i18n.t("common.close")
 } = {}) {
     closeActiveModal();
@@ -422,9 +424,24 @@ function showNotification({
         const actions = document.createElement("div");
         actions.className = "app-modal-actions";
 
+        let suppressCheckbox = null;
+        if (allowSuppress) {
+            const suppressLabel = document.createElement("label");
+            suppressLabel.className = "app-notification-suppress";
+            suppressCheckbox = document.createElement("input");
+            suppressCheckbox.type = "checkbox";
+            const suppressLabelText = document.createElement("span");
+            suppressLabelText.textContent = String(suppressText ?? "");
+            suppressLabel.append(suppressCheckbox, suppressLabelText);
+            actions.appendChild(suppressLabel);
+        }
+
         const finish = value => {
             closeActiveModal();
-            resolve(value);
+            resolve({
+                result: value,
+                suppress: Boolean(suppressCheckbox?.checked)
+            });
         };
 
         if (action?.label && action?.url) {

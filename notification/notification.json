@@ -6,8 +6,10 @@
       "revision": 1,
       "enabled": true,
       "display": {
-        "mode": "once"
+        "mode": "period",
+        "repeat": "startup"
       },
+      "validFrom": "2026-12-13T00:00:00+01:00",
       "validUntil": "2026-12-26T23:59:59+01:00",
       "title": "Frohe Weihnachten",
       "message": "Allen Mitarbeiterinnen und Mitarbeitern frohe Weihnachten und einen Guten Rutsch ins neue Jahr.\n\nBleibt gesund !!!",

@@ -85,6 +85,18 @@ async function claimNotification(notification) {
     return result.claimed ? result.notification : null;
 }
 
+async function suppressNotification(notification) {
+    const response = await fetch("/api/notifications/suppress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            id: notification.id,
+            revision: notification.revision
+        })
+    });
+    return response.ok;
+}
+
 async function displayNotification(notification) {
     const action = notification.action
         ? {
@@ -93,13 +105,17 @@ async function displayNotification(notification) {
         }
         : null;
 
-    await showNotification({
+    const result = await showNotification({
         title: localizedValue(notification.title),
         message: localizedValue(notification.message),
         imageUrl: notification.imageUrl,
         imageAlt: localizedValue(notification.imageAlt),
-        action
+        action,
+        allowSuppress: notification.display?.mode === "period",
+        suppressText: i18n.t("notifications.dontShowAgain")
     });
+
+    if (result?.suppress) await suppressNotification(notification);
 }
 
 export async function start() {

@@ -24,7 +24,8 @@ import { warmConnection as warmSalesforceConnection } from "./services/salesforc
 import { acquireDatabaseAccess } from "./database/config.js";
 import {
     claimNotification,
-    getActiveNotifications
+    getActiveNotifications,
+    suppressNotification
 } from "./utils/remoteNotifications.js";
 
 const app = express()
@@ -113,9 +114,16 @@ app.use("/api", (req, res, next) => {
         && ["/", "/version", "/changelog", "/startup-status", "/notifications"].includes(req.path);
     const isPublicNotificationClaim = req.method === "POST"
         && req.path === "/notifications/claim";
+    const isPublicNotificationSuppress = req.method === "POST"
+        && req.path === "/notifications/suppress";
     const isSalesforceLoginEndpoint = req.method === "POST"
         && req.path === "/salesforce/login";
-    if (isPublicApiEndpoint || isPublicNotificationClaim || isSalesforceLoginEndpoint) {
+    if (
+        isPublicApiEndpoint
+        || isPublicNotificationClaim
+        || isPublicNotificationSuppress
+        || isSalesforceLoginEndpoint
+    ) {
         next();
         return;
     }
@@ -187,6 +195,12 @@ app.get("/api/notifications", async (req, res) => {
 app.post("/api/notifications/claim", async (req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     const result = await claimNotification(req.body?.id, req.body?.revision);
+    res.json(result);
+});
+
+app.post("/api/notifications/suppress", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    const result = await suppressNotification(req.body?.id, req.body?.revision);
     res.json(result);
 });
 

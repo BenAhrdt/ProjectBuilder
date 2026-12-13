@@ -26,6 +26,7 @@
     "knowledge.voltageQualityNeutralCurrentHint": "Con carga idealmente equilibrada, la fundamental y los armonicos que no son divisibles por 3 se cancelan en el neutro. Los ordenes divisibles por 3 se suman; en espectros tipicos suelen ser 3, 9, 15 ... . El valor mostrado del neutro tambien incluye la corriente fundamental desequilibrada.",
     "header.projectname": "Project Builder",
     "common.ok": "Aceptar",
+    "notifications.dontShowAgain": "No volver a mostrar este mensaje",
     "common.cancel": "Cancelar",
     "common.save": "Guardar",
     "common.delete": "Eliminar",

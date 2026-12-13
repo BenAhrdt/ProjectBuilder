@@ -66,7 +66,10 @@ Die installierte Anwendung liest `notification/notification.json` aus dem
 Meldung wird mit einer eindeutigen `id` versehen und
 kann mit `enabled`, `validFrom`, `validUntil` sowie `display.mode` (`once` oder
 `period`) gesteuert werden. `once`-Meldungen werden inklusive ihrer `revision`
-lokal im Benutzerverzeichnis als angezeigt gespeichert. Titel und Text können
+lokal im Benutzerverzeichnis als angezeigt gespeichert. Bei `period` und
+`repeat: "startup"` erscheint die Meldung bei jedem Start im Zeitraum; über
+die Checkbox im Popup kann nur diese Meldung bis zum Ende des Zeitraums
+unterdrückt werden. Titel und Text können
 als Sprachobjekt für `de`, `en` und `es` hinterlegt werden. Optional sind ein
 HTTPS-Bild (`imageUrl` oder `image.url`) und ein HTTPS-Aktionslink möglich.
 

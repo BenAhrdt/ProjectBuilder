@@ -17,6 +17,22 @@
         "url": "https://raw.githubusercontent.com/BenAhrdt/ProjectBuilder/main/notification/christmas.png",
         "alt": "Weihnachtsgruß von Janitza"
       }
+    },
+    {
+      "id": "neujahr-2027",
+      "revision": 1,
+      "enabled": true,
+      "display": {
+        "mode": "period",
+        "repeat": "startup"
+      },
+      "validFrom": "2026-12-13T00:00:00+01:00",
+      "title": "Frohes neues Jahr 2027",
+      "message": "Allen Mitarbeiterinnen und Mitarbeitern ein frohes neues Jahr 2027!",
+      "image": {
+        "url": "https://raw.githubusercontent.com/BenAhrdt/ProjectBuilder/main/notification/new-year-2027.png",
+        "alt": "Neujahrsgruß von Janitza"
+      }
     }
   ]
 }

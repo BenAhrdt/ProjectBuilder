@@ -245,7 +245,11 @@ async function checkForUpdates() {
 async function createWindow() {
     process.env.PROJECTBUILDER_DATA_DIR = app.getPath("userData");
 
-    const { startServer } = await import("../server.js");
+    const {
+        markStartupReady,
+        setStartupTarget,
+        startServer
+    } = await import("../server.js");
     const { settings } = await import("../database/index.js");
     const getSetting = (key, fallback = "") =>
         settings.prepare("SELECT value FROM settings WHERE key = ?").get(key)?.value ?? fallback;
@@ -255,6 +259,7 @@ async function createWindow() {
         ? configuredPort
         : 0;
     browserModeEnabled = getSetting("app.openInBrowser", "false") === "true";
+    setStartupTarget(browserModeEnabled ? "browser" : "electron");
 
     try {
         expressServer = await startServer({ port: preferredPort, host: "127.0.0.1" });
@@ -304,7 +309,10 @@ async function createWindow() {
             return false;
         });
         if (installingUpdate || updateInstallRequested || app.isQuitting) return;
-        await showPendingUpdateNotes();
+        await showPendingUpdateNotes().catch(error => {
+            console.error("Release Notes konnten nicht angezeigt werden:", error);
+        });
+        markStartupReady();
         if (browserModeEnabled && mainWindow && !mainWindow.isDestroyed() && !app.isQuitting) {
             await shell.openExternal(projectBuilderUrl);
             mainWindow.minimize();

@@ -361,6 +361,110 @@ function showChoice(
 
 }
 
+function showNotification({
+    title,
+    message,
+    imageUrl = "",
+    imageAlt = "",
+    action = null,
+    closeText = i18n.t("common.close")
+} = {}) {
+    closeActiveModal();
+    const root = ensureModalRoot();
+
+    return new Promise(resolve => {
+        const overlay = document.createElement("div");
+        overlay.className = "app-modal-overlay app-notification-overlay";
+
+        const modal = document.createElement("div");
+        modal.className = "app-modal app-notification-modal";
+        modal.setAttribute("role", "dialog");
+        modal.setAttribute("aria-modal", "true");
+        modal.setAttribute("aria-labelledby", "app-notification-title");
+
+        const header = document.createElement("div");
+        header.className = "app-modal-header";
+        const heading = document.createElement("h2");
+        heading.id = "app-notification-title";
+        heading.textContent = String(title ?? "");
+        header.appendChild(heading);
+
+        const body = document.createElement("div");
+        body.className = "app-modal-body app-notification-body";
+
+        if (typeof imageUrl === "string" && imageUrl.trim()) {
+            try {
+                const image = new URL(imageUrl, window.location.href);
+                if (image.protocol === "https:") {
+                    const imageElement = document.createElement("img");
+                    imageElement.className = "app-notification-image";
+                    imageElement.src = image.href;
+                    imageElement.alt = String(imageAlt ?? "");
+                    imageElement.addEventListener("error", () => imageElement.remove(), { once: true });
+                    body.appendChild(imageElement);
+                }
+            } catch {
+                // Invalid image URLs are ignored; the text notification remains visible.
+            }
+        }
+
+        const messageElement = document.createElement("div");
+        messageElement.className = "app-modal-message app-notification-message";
+        String(message ?? "")
+            .split(/\r?\n/)
+            .forEach(line => {
+                const paragraph = document.createElement("p");
+                paragraph.textContent = line;
+                messageElement.appendChild(paragraph);
+            });
+        body.appendChild(messageElement);
+
+        const actions = document.createElement("div");
+        actions.className = "app-modal-actions";
+
+        const finish = value => {
+            closeActiveModal();
+            resolve(value);
+        };
+
+        if (action?.label && action?.url) {
+            try {
+                const actionUrl = new URL(action.url, window.location.href);
+                if (actionUrl.protocol === "https:") {
+                    const actionButton = document.createElement("button");
+                    actionButton.className = "app-modal-confirm";
+                    actionButton.type = "button";
+                    actionButton.textContent = String(action.label);
+                    actionButton.addEventListener("click", () => {
+                        window.open(actionUrl.href, "_blank", "noopener,noreferrer");
+                        finish("action");
+                    });
+                    actions.appendChild(actionButton);
+                }
+            } catch {
+                // Invalid action URLs are ignored.
+            }
+        }
+
+        const closeButton = document.createElement("button");
+        closeButton.className = "app-modal-confirm";
+        closeButton.type = "button";
+        closeButton.textContent = String(closeText ?? i18n.t("common.close"));
+        closeButton.addEventListener("click", () => finish("close"));
+        actions.appendChild(closeButton);
+
+        modal.append(header, body, actions);
+        overlay.appendChild(modal);
+        overlay.addEventListener("keydown", event => {
+            if (event.key === "Escape") finish("close");
+        });
+
+        root.appendChild(overlay);
+        activeModal = overlay;
+        closeButton.focus();
+    });
+}
+
 function showSelectForm(message, options = {}) {
     closeActiveModal();
     const root = ensureModalRoot();
@@ -436,5 +540,6 @@ export {
     showConfirm,
     showPrompt,
     showChoice,
+    showNotification,
     showSelectForm
 };

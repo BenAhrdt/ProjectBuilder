@@ -58,6 +58,23 @@ Nur den lokalen Webserver starten:
 npm start
 ```
 
+## Remote-Benachrichtigungen
+
+Die installierte Anwendung liest `notification/notification.json` aus dem
+`main`-Branch des GitHub-Repositories. Bilder können daneben im Ordner
+`notification/` abgelegt und über eine HTTPS-URL referenziert werden. Eine
+Meldung wird mit einer eindeutigen `id` versehen und
+kann mit `enabled`, `validFrom`, `validUntil` sowie `display.mode` (`once` oder
+`period`) gesteuert werden. `once`-Meldungen werden inklusive ihrer `revision`
+lokal im Benutzerverzeichnis als angezeigt gespeichert. Titel und Text können
+als Sprachobjekt für `de`, `en` und `es` hinterlegt werden. Optional sind ein
+HTTPS-Bild (`imageUrl` oder `image.url`) und ein HTTPS-Aktionslink möglich.
+
+Die Datei enthält aktuell eine zeitlich begrenzte Weihnachtsmeldung. Zum
+Veröffentlichen werden JSON und Bild gemeinsam nach GitHub gepusht. Ein temporärer
+anderer Abrufort kann während der Entwicklung über die Umgebungsvariable
+`PROJECTBUILDER_NOTIFICATION_URL` gesetzt werden.
+
 ## Tests
 
 ```powershell

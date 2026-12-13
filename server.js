@@ -22,8 +22,33 @@ import {
 } from "./utils/localAuth.js";
 import { warmConnection as warmSalesforceConnection } from "./services/salesforce.js";
 import { acquireDatabaseAccess } from "./database/config.js";
+import {
+    claimNotification,
+    getActiveNotifications
+} from "./utils/remoteNotifications.js";
 
 const app = express()
+
+let startupStatus = {
+    ready: !process.env.PROJECTBUILDER_DATA_DIR,
+    target: process.env.PROJECTBUILDER_DATA_DIR ? "electron" : "standalone"
+};
+
+export function setStartupTarget(target) {
+    startupStatus = {
+        ready: false,
+        target: target === "browser" ? "browser" : "electron",
+        startedAt: new Date().toISOString()
+    };
+}
+
+export function markStartupReady() {
+    startupStatus = {
+        ...startupStatus,
+        ready: true,
+        readyAt: new Date().toISOString()
+    };
+}
 
 function isSalesforceStartupCheckEnabled() {
     try {
@@ -85,10 +110,12 @@ app.get("/api/auth/session", (req, res) => {
 // every other API endpoint requires the local session cookie.
 app.use("/api", (req, res, next) => {
     const isPublicApiEndpoint = req.method === "GET"
-        && ["/", "/version", "/changelog"].includes(req.path);
+        && ["/", "/version", "/changelog", "/startup-status", "/notifications"].includes(req.path);
+    const isPublicNotificationClaim = req.method === "POST"
+        && req.path === "/notifications/claim";
     const isSalesforceLoginEndpoint = req.method === "POST"
         && req.path === "/salesforce/login";
-    if (isPublicApiEndpoint || isSalesforceLoginEndpoint) {
+    if (isPublicApiEndpoint || isPublicNotificationClaim || isSalesforceLoginEndpoint) {
         next();
         return;
     }
@@ -146,6 +173,22 @@ app.get("/api/changelog", (req, res) => {
         fs.readFileSync(path.join(__dirname, filename), "utf8")
     )
 })
+
+app.get("/api/startup-status", (req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.json(startupStatus);
+});
+
+app.get("/api/notifications", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.json({ notifications: await getActiveNotifications() });
+});
+
+app.post("/api/notifications/claim", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    const result = await claimNotification(req.body?.id, req.body?.revision);
+    res.json(result);
+});
 
 // --------------------------------------------------
 // Artikel API

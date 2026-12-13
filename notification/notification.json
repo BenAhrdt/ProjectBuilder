@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "notifications": [
+    {
+      "id": "weihnachten-2026",
+      "revision": 1,
+      "enabled": true,
+      "display": {
+        "mode": "once"
+      },
+      "validUntil": "2026-12-26T23:59:59+01:00",
+      "title": "Frohe Weihnachten",
+      "message": "Allen Mitarbeiterinnen und Mitarbeitern frohe Weihnachten und einen Guten Rutsch ins neue Jahr.\n\nBleibt gesund !!!",
+      "image": {
+        "url": "https://raw.githubusercontent.com/BenAhrdt/ProjectBuilder/main/notification/christmas.png",
+        "alt": "Weihnachtsgruß von Janitza"
+      }
+    }
+  ]
+}

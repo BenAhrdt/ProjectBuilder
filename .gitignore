@@ -1,6 +1,8 @@
 node_modules/
 .env
 *.db
+notification-state.json
+database/notification-state.json
 database/database-profiles.json
 release/
 certificates/*.pfx

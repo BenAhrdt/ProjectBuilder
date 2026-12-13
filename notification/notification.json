@@ -26,7 +26,8 @@
         "mode": "period",
         "repeat": "startup"
       },
-      "validFrom": "2026-12-13T00:00:00+01:00",
+      "validFrom": "2027-01-01T00:00:00+01:00",
+      "validUntil": "2027-01-31T23:59:59+01:00",
       "title": "Frohes neues Jahr 2027",
       "message": "Allen Mitarbeiterinnen und Mitarbeitern ein frohes neues Jahr 2027!",
       "image": {

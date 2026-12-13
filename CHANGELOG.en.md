@@ -2,6 +2,16 @@
 
 All notable changes to ProjectBuilder are documented here.
 
+## 1.5.90 - 2026-12-13
+
+### Added
+
+- Remote notifications from `notification/notification.json` can contain a
+  title, message, image and validity period.
+- Period notifications can be shown at every application start and suppressed
+  for the remainder of their period using a message-specific checkbox.
+- Christmas and New Year greetings were configured as the first remote messages.
+
 ## 1.5.89 - 2026-12-04
 
 ### Fixed

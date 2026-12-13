@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an ProjectBuilder werden in dieser Datei dokumentiert.
 
+## 1.5.90 - 13.12.2026
+
+### Hinzugefügt
+
+- Remote-Benachrichtigungen aus `notification/notification.json` können Titel,
+  Nachricht, Bild und einen Gültigkeitszeitraum enthalten.
+- Zeitraum-Meldungen können bei jedem Programmstart angezeigt und über eine
+  meldungsspezifische Checkbox bis zum Ende des Zeitraums unterdrückt werden.
+- Weihnachts- und Neujahrsgrüße wurden als erste Remote-Meldungen eingerichtet.
+
 ## 1.5.89 - 04.12.2026
 
 ### Behoben

@@ -860,6 +860,11 @@ function normalizeCustomerProcessNumber(value) {
     return String(value ?? "").trim().slice(0, 120);
 }
 
+function normalizeSalesforceRecordId(value) {
+    const id = String(value ?? "").trim();
+    return /^[A-Za-z0-9]{15,18}$/.test(id) ? id : null;
+}
+
 function getProjectFileResponse(file) {
     return {
         id: file.id,
@@ -1130,6 +1135,7 @@ router.post(
                 customerId,
                 name,
                 customerProcessNumber,
+                salesforceCaseId,
                 description,
                 projectDiscount
 
@@ -1140,6 +1146,7 @@ router.post(
                 @customerId,
                 @name,
                 @customerProcessNumber,
+                @salesforceCaseId,
                 @description,
                 @projectDiscount
 
@@ -1155,6 +1162,9 @@ router.post(
 
             customerProcessNumber:
                 normalizeCustomerProcessNumber(req.body.customerProcessNumber),
+
+            salesforceCaseId:
+                normalizeSalesforceRecordId(req.body.salesforceCaseId),
 
             description:
                 req.body.description,
@@ -1438,6 +1448,10 @@ router.put(
     "/:id",
     (req, res) => {
 
+        const existing = database.projects.prepare(
+            "SELECT salesforceCaseId FROM projects WHERE id = ?"
+        ).get(req.params.id);
+
         database.projects.prepare(`
 
             UPDATE projects
@@ -1449,6 +1463,8 @@ router.put(
                 name = @name,
 
                 customerProcessNumber = @customerProcessNumber,
+
+                salesforceCaseId = @salesforceCaseId,
 
                 description = @description,
 
@@ -1473,6 +1489,11 @@ router.put(
 
             customerProcessNumber:
                 normalizeCustomerProcessNumber(req.body.customerProcessNumber),
+
+            salesforceCaseId:
+                req.body.salesforceCaseId === undefined
+                    ? existing?.salesforceCaseId ?? null
+                    : normalizeSalesforceRecordId(req.body.salesforceCaseId),
 
             description:
                 req.body.description,
@@ -2234,6 +2255,7 @@ function importProjectPayload(payload, options = {}) {
                         customerId,
                         name,
                         customerProcessNumber,
+                        salesforceCaseId,
                         description,
                         projectDiscount,
                         searchAllArticleData,
@@ -2247,6 +2269,7 @@ function importProjectPayload(payload, options = {}) {
                         @customerId,
                         @name,
                         @customerProcessNumber,
+                        @salesforceCaseId,
                         @description,
                         @projectDiscount,
                         @searchAllArticleData,
@@ -2334,6 +2357,9 @@ function importProjectPayload(payload, options = {}) {
                         normalizeCustomerProcessNumber(
                             options.customerProcessNumber ?? payload.project.customerProcessNumber
                         ),
+                    salesforceCaseId: options.preserveSalesforceLinks
+                        ? normalizeSalesforceRecordId(payload.project.salesforceCaseId)
+                        : null,
                     description:
                         payload.project.description ?? "",
                     projectDiscount:
@@ -2922,6 +2948,10 @@ export async function buildWordTenderBuffer(exportData, priceMode) {
     const showPrices = priceMode !== "none";
     const children = [janitzaHeading("1", project.name || "Projekt", 20)];
 
+    children.push(janitzaLabel("Kunde: ", project.customerName || ""));
+    children.push(janitzaLabel("Kundennummer: ", project.customerNumber || ""));
+    children.push(janitzaLabel("Kundenvorgangsnummer: ", project.customerProcessNumber || "", 0, 120));
+
     if (project.description) {
         String(project.description).split(/\r?\n/).forEach(line => {
             children.push(janitzaText(line || " "));
@@ -3088,6 +3118,8 @@ async function buildLegacyWordTenderBuffer(
         }),
         new Paragraph({ text: project.description || "", alignment: AlignmentType.CENTER }),
         new Paragraph({ text: `Auftraggeber: ${project.customerName || "____________________________"}` }),
+        new Paragraph({ text: `Kundennummer: ${project.customerNumber || ""}` }),
+        new Paragraph({ text: `Kundenvorgangsnummer: ${project.customerProcessNumber || ""}` }),
         new Paragraph({ text: `Projektnummer: ${project.id ?? ""}` }),
         new Paragraph({ text: `Erstellt am: ${new Intl.DateTimeFormat("de-DE").format(new Date())}` }),
         new Paragraph({
@@ -3362,6 +3394,8 @@ function buildExcelCommissioningSheet(
     sheet.mergeCells("F3:H3");
     sheet.mergeCells("I3:J3");
     sheet.mergeCells("K3:L3");
+    sheet.mergeCells("I4:J4");
+    sheet.mergeCells("K4:L4");
     sheet.mergeCells("O1:R3");
 
     sheet.getCell("A1").value =
@@ -3383,6 +3417,10 @@ function buildExcelCommissioningSheet(
         "Kundennummer";
     sheet.getCell("K3").value =
         project.customerNumber ?? "";
+    sheet.getCell("I4").value =
+        "Kundenvorgangsnummer";
+    sheet.getCell("K4").value =
+        project.customerProcessNumber ?? "";
     sheet.getCell("M3").value =
         "Ort";
     sheet.getCell("N3").value =
@@ -3398,6 +3436,8 @@ function buildExcelCommissioningSheet(
         "F3",
         "I3",
         "K3",
+        "I4",
+        "K4",
         "M3",
         "N3"
     ].forEach(address => {
@@ -3419,6 +3459,7 @@ function buildExcelCommissioningSheet(
                     "D2",
                     "D3",
                     "I3",
+                    "I4",
                     "M3"
                 ].includes(address),
             underline:
@@ -3458,7 +3499,7 @@ function buildExcelCommissioningSheet(
 
     });
 
-    for (let rowNumber = 1; rowNumber <= 3; rowNumber += 1) {
+    for (let rowNumber = 1; rowNumber <= 4; rowNumber += 1) {
 
         sheet.getRow(rowNumber).height =
             rowNumber === 1
@@ -3530,7 +3571,7 @@ function buildExcelCommissioningSheet(
     }
 
     sheet.getRow(4).height =
-        8;
+        24;
 
     const headers = [
         "Einbauort",
@@ -4208,6 +4249,10 @@ function buildExcelProjectSheet(
             project.customerNumber ?? ""
         ],
         [
+            "Kundenvorgangsnummer",
+            project.customerProcessNumber ?? ""
+        ],
+        [
             "Ort",
             project.customerCity ?? ""
         ],
@@ -4439,6 +4484,20 @@ function buildExcelPrintableStructureSheet(
         3,
         5,
         3,
+        columns.length
+    );
+    sheet.addRow([
+        "Kundenvorgangsnummer",
+        project.customerProcessNumber ?? "",
+        "",
+        "",
+        ""
+    ]);
+    sheet.mergeCells("B4:C4");
+    sheet.mergeCells(
+        4,
+        5,
+        4,
         columns.length
     );
     sheet.addRow([]);
@@ -4941,6 +5000,20 @@ function buildExcelCommercialSummarySheet(
         3,
         5,
         3,
+        columns.length
+    );
+    sheet.addRow([
+        "Kundenvorgangsnummer",
+        project.customerProcessNumber ?? "",
+        "",
+        "",
+        ""
+    ]);
+    sheet.mergeCells("B4:C4");
+    sheet.mergeCells(
+        4,
+        5,
+        4,
         columns.length
     );
     sheet.addRow([]);
@@ -6475,6 +6548,10 @@ function buildProjectSheet(
             project.customerNumber ?? ""
         ],
         [
+            "Kundenvorgangsnummer",
+            project.customerProcessNumber ?? ""
+        ],
+        [
             "Ort",
             project.customerCity ?? ""
         ],
@@ -6559,9 +6636,9 @@ function buildProjectSheet(
     setNumberFormats(
         sheet,
         [
-            "B12",
             "B13",
-            "B14"
+            "B14",
+            "B15"
         ],
         "#,##0.00 €"
     );
@@ -6569,7 +6646,7 @@ function buildProjectSheet(
     setNumberFormats(
         sheet,
         [
-            "B17"
+            "B18"
         ],
         "dd.mm.yyyy hh:mm"
     );
@@ -6849,6 +6926,13 @@ function buildPrintableStructureSheet(
             "Ort",
             project.customerCity ?? ""
         ],
+        [
+            "Kundenvorgangsnummer",
+            project.customerProcessNumber ?? "",
+            "",
+            "",
+            ""
+        ],
         [],
         ...(
             includePrices
@@ -6962,6 +7046,13 @@ function buildPrintableStructureSheet(
             rows
         );
 
+    const headerRowIndex =
+        rows.findIndex(row =>
+            row[0] === headers[0]
+        )
+        +
+        1;
+
     sheet["!merges"] = [
         {
             s: {
@@ -7030,9 +7121,17 @@ function buildPrintableStructureSheet(
 
     if (includePrices) {
 
+        const totalsRowIndex =
+            rows.findIndex(row =>
+                row[0] === "Listenpreis gesamt"
+                || row[0] === "Gesamtpreis"
+            )
+            +
+            1;
+
         setNumberFormat(
             sheet,
-            "B5",
+            `B${totalsRowIndex}`,
             "#,##0.00 €"
         );
 
@@ -7041,8 +7140,8 @@ function buildPrintableStructureSheet(
             setNumberFormats(
                 sheet,
                 [
-                    "D5",
-                    "F5"
+                    `D${totalsRowIndex}`,
+                    `F${totalsRowIndex}`
                 ],
                 "#,##0.00 €"
             );
@@ -7235,6 +7334,13 @@ function buildCommercialSummarySheet(
             "Ort",
             project.customerCity ?? ""
         ],
+        [
+            "Kundenvorgangsnummer",
+            project.customerProcessNumber ?? "",
+            "",
+            "",
+            ""
+        ],
         [],
         [
             "Listenpreis gesamt",
@@ -7319,9 +7425,18 @@ function buildCommercialSummarySheet(
         );
 
     const headerRowNumber =
-        hasProjectDiscount(totals)
-            ? 8
-            : 7;
+        rows.findIndex(row =>
+            row[0] === "Artikelnummer"
+        )
+        +
+        1;
+
+    const totalsRowNumber =
+        rows.findIndex(row =>
+            row[0] === "Listenpreis gesamt"
+        )
+        +
+        1;
 
     sheet["!merges"] = [
         {
@@ -7336,11 +7451,11 @@ function buildCommercialSummarySheet(
         },
         {
             s: {
-                r: 4,
+                r: totalsRowNumber - 1,
                 c: 4
             },
             e: {
-                r: 4,
+                r: totalsRowNumber - 1,
                 c: 6
             }
         }
@@ -7402,10 +7517,10 @@ function buildCommercialSummarySheet(
     };
 
     [
-        "B5",
-        "D5",
-        "H5",
-        "B6"
+        `B${totalsRowNumber}`,
+        `D${totalsRowNumber}`,
+        `H${totalsRowNumber}`,
+        ...(hasProjectDiscount(totals) ? [`B${totalsRowNumber + 1}`] : [])
     ].forEach(cellAddress => {
 
         if (typeof sheet[cellAddress]?.v === "number") {
@@ -7977,7 +8092,7 @@ function replaceProjectPayload(projectId, payload, options = {}) {
         const customerId = getImportCustomerId(payload.project);
         database.projects.prepare(`
             UPDATE projects SET customerId = ?, name = ?, description = ?, projectDiscount = ?, searchAllArticleData = ?, overviewColors = ?,
-                customerProcessNumber = ?, salesforceOpportunityId = ?, salesforceQuoteId = ?, salesforceSyncedAt = ?
+                customerProcessNumber = ?, salesforceCaseId = ?, salesforceOpportunityId = ?, salesforceQuoteId = ?, salesforceSyncedAt = ?
             WHERE id = ?
         `).run(
             customerId,
@@ -7996,6 +8111,10 @@ function replaceProjectPayload(projectId, payload, options = {}) {
                 options.customerProcessNumber
                     ?? payload.project.customerProcessNumber
                     ?? existing.customerProcessNumber
+            ),
+            normalizeSalesforceRecordId(
+                payload.project.salesforceCaseId
+                    ?? existing.salesforceCaseId
             ),
             options.opportunityId ?? payload.project.salesforceOpportunityId ?? existing.salesforceOpportunityId,
             payload.project.salesforceQuoteId ?? existing.salesforceQuoteId,

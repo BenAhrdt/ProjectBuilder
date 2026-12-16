@@ -33,7 +33,7 @@ const tableColumns = {
     ],
     projects: [
         "id", "customerId", "name", "customerProcessNumber", "description", "projectDiscount",
-        "salesforceOpportunityId", "salesforceQuoteId", "salesforceSyncedAt"
+        "salesforceCaseId", "salesforceOpportunityId", "salesforceQuoteId", "salesforceSyncedAt"
     ],
     projectNodes: [
         "id", "projectId", "parentId", "type", "name", "sortOrder",

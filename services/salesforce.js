@@ -393,11 +393,12 @@ export async function searchCustomers(filters) {
         });
     }
     const customerProcessNumber = String(filters.customerProcessNumber ?? "").trim();
+    const casesOnly = [true, "true", 1, "1"].includes(filters.casesOnly);
     if (accountClauses.length === 0 && !customerProcessNumber) {
         throw new Error("Mindestens ein Suchfilter ist erforderlich.");
     }
 
-    if (customerProcessNumber) {
+    if (customerProcessNumber || casesOnly) {
         const caseClauses = [
             `CaseNumber LIKE '%${escapeSoql(customerProcessNumber)}%'`,
             ...accountClauses.map(item => `Account.${item.clause}`)
@@ -416,6 +417,31 @@ export async function searchCustomers(filters) {
         `SELECT ${CUSTOMER_FIELDS} FROM Account WHERE ${accountClauses.map(item => item.clause).join(" AND ")} ORDER BY Name LIMIT 50`
     );
     return result.records.map(mapCustomer);
+}
+
+export async function getCaseCustomerById(caseId) {
+    const id = String(caseId ?? "").trim();
+    if (!/^[a-zA-Z0-9]{15,18}$/.test(id)) return null;
+    const result = await query(`
+        SELECT ${CASE_CUSTOMER_FIELDS}
+        FROM Case
+        WHERE Id = '${escapeSoql(id)}'
+        LIMIT 1
+    `);
+    return mapCaseCustomer(result.records[0]);
+}
+
+export async function findCaseCustomerByNumber(caseNumber) {
+    const value = String(caseNumber ?? "").trim();
+    if (!value) return null;
+    const result = await query(`
+        SELECT ${CASE_CUSTOMER_FIELDS}
+        FROM Case
+        WHERE CaseNumber = '${escapeSoql(value)}'
+        ORDER BY LastModifiedDate DESC
+        LIMIT 1
+    `);
+    return mapCaseCustomer(result.records[0]);
 }
 
 export async function getCustomersByIds(ids) {

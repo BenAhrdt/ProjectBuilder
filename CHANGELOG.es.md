@@ -2,6 +2,23 @@
 
 Aquí se documentan todos los cambios importantes de ProjectBuilder.
 
+## 1.5.93 - 16.12.2026
+
+### Añadido
+
+- Ahora un proyecto puede seleccionar un proceso del cliente de Salesforce
+  antes de que exista una Opportunity. La Cuenta vinculada se importa como
+  cliente local y el ID estable del Case se guarda en el proyecto.
+- La sincronización de la Opportunity establece `Case__c` automáticamente.
+  Un número de proceso introducido manualmente se resuelve en Salesforce como
+  alternativa.
+- Los números de proceso del cliente aparecen en las cabeceras de exportación
+  junto con el número de cliente.
+- Los números de proceso modificados manualmente se validan; los clientes que
+  faltan se importan y los clientes diferentes solo se sustituyen tras confirmar.
+- Las métricas de precios y necesidades del proyecto ahora tienen un espaciado
+  claro respecto al área de trabajo.
+
 ## 1.5.92 - 16.12.2026
 
 ### Añadido

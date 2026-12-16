@@ -178,6 +178,37 @@ test(
 );
 
 test(
+    "includes customer and customer process numbers in printable overview pages",
+    () => {
+        const documents =
+            buildOverviewDocuments({
+                project: {
+                    name: "Exportprojekt",
+                    customerProcessNumber: "KV-456"
+                },
+                customer: {
+                    name: "Testkunde",
+                    customerNumber: "K-123"
+                },
+                labels
+            });
+
+        assert.match(
+            documents.printablePages.html,
+            /Kunde: Testkunde/
+        );
+        assert.match(
+            documents.printablePages.html,
+            /Kundennummer: K-123/
+        );
+        assert.match(
+            documents.printablePages.html,
+            /Kundenvorgangsnummer: KV-456/
+        );
+    }
+);
+
+test(
     "uses an individual overview color without changing child defaults",
     () => {
         const diagram = buildOverviewDiagram({

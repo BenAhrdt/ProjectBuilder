@@ -208,6 +208,7 @@ function buildOverviewDocuments({
                 overviewPages,
                 detailPages,
                 project,
+                customer,
                 labels,
                 overviewColors
             })
@@ -1658,6 +1659,7 @@ function renderPrintablePages({
     overviewPages = [],
     detailPages,
     project,
+    customer,
     labels
 }) {
     const pages = [
@@ -1671,6 +1673,17 @@ function renderPrintablePages({
         })),
         ...detailPages
     ];
+    const customerLines = [
+        customer?.name
+            ? `${labels.customer ?? "Kunde"}: ${customer.name}`
+            : "",
+        customer?.customerNumber
+            ? `${labels.customerNumber ?? "Kundennummer"}: ${customer.customerNumber}`
+            : "",
+        (customer?.customerProcessNumber || project?.customerProcessNumber)
+            ? `${labels.customerProcessNumber ?? "Kundenvorgangsnummer"}: ${customer?.customerProcessNumber || project?.customerProcessNumber}`
+            : ""
+    ].filter(Boolean);
 
     return {
         pageCount: pages.length,
@@ -1687,6 +1700,7 @@ function renderPrintablePages({
                                 <div>
                                     <h3>${escapeXml(page.title)}</h3>
                                     <p>${escapeXml(page.breadcrumb)}</p>
+                                    ${customerLines.map(line => `<p>${escapeXml(line)}</p>`).join("")}
                                 </div>
                             </div>
                             <span>

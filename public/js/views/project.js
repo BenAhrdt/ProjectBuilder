@@ -24,6 +24,7 @@ import {
     offerSalesforceConnection,
     withSalesforceConnectionRetry
 } from "../utils/salesforceConnection.js";
+import { openSalesforceCaseDialog } from "../utils/salesforceCustomers.js";
 
 let collapsedNodes = new Set();
 let currentNodes = [];
@@ -639,25 +640,31 @@ async function renderView(
                                 ${i18n.t("project.customer")}:
                             </label>
 
-                                <select id="project-customer">
+                                <div class="project-customer-selector">
+                                    <select id="project-customer">
 
-                                    <option
-                                        value=""
-                                        ${!project.customerId ? "selected" : ""}
-                                    >
-                                        ${i18n.t("project.selectCustomer")}
-                                    </option>
-
-                                    ${customers.map(customer => `
                                         <option
-                                            value="${customer.id}"
-                                            ${customer.id == project.customerId ? "selected" : ""}
+                                            value=""
+                                            ${!project.customerId ? "selected" : ""}
                                         >
-                                            ${customer.name}
+                                            ${i18n.t("project.selectCustomer")}
                                         </option>
-                                    `).join("")}
 
-                                </select>
+                                        ${customers.map(customer => `
+                                            <option
+                                                value="${customer.id}"
+                                                ${customer.id == project.customerId ? "selected" : ""}
+                                            >
+                                                ${customer.name}
+                                            </option>
+                                        `).join("")}
+
+                                    </select>
+                                    <button id="select-project-salesforce-case" type="button" class="project-salesforce-case-button">
+                                        <span class="project-salesforce-icon">SF</span>
+                                        <span>${i18n.t("project.selectSalesforceCase")}</span>
+                                    </button>
+                                </div>
 
                         </div>
 
@@ -981,6 +988,8 @@ async function renderView(
         () => router.navigate(`/customer/${project.customerId}`)
     );
     registerProjectOverview(projectId);
+    registerProjectSalesforceCase(projectId);
+    registerProjectCustomerProcessNumber(projectId);
     registerProjectFiles(projectId);
     registerProjectExport(projectId);
     registerProjectFileExport(projectId);
@@ -1881,6 +1890,173 @@ async function loadSelectedProjectCustomer() {
         customerSelect?.value
     );
 
+}
+
+function registerProjectSalesforceCase(projectId) {
+    const button = document.getElementById("select-project-salesforce-case");
+    if (!button) return;
+
+    button.addEventListener("click", () => {
+        openSalesforceCaseDialog({
+            initialFilters: {
+                customerProcessNumber: document.getElementById(
+                    "project-customer-process-number"
+                )?.value ?? ""
+            },
+            autoSearch: Boolean(document.getElementById(
+                "project-customer-process-number"
+            )?.value.trim()),
+            onSelect: selected => selectProjectSalesforceCase(projectId, selected)
+        });
+    });
+}
+
+function getProjectCustomerDisplayName() {
+    const selectedOption = document.getElementById("project-customer")?.selectedOptions?.[0];
+    return currentProjectCustomer?.name
+        || selectedOption?.textContent?.trim()
+        || i18n.t("project.selectCustomer");
+}
+
+function projectCaseChangesCustomer(selected) {
+    if (!currentProject?.customerId) return false;
+    const currentSalesforceId = String(currentProjectCustomer?.salesforceId ?? "").trim();
+    const selectedSalesforceId = String(selected.salesforceId ?? "").trim();
+    if (currentSalesforceId && selectedSalesforceId) {
+        return currentSalesforceId !== selectedSalesforceId;
+    }
+    return true;
+}
+
+async function confirmProjectCaseCustomer(selected) {
+    if (!projectCaseChangesCustomer(selected)) return true;
+    const currentName = getProjectCustomerDisplayName();
+    const targetName = String(selected.name || selected.customerName || "").trim();
+    return await showConfirm(
+        i18n.t("salesforce.customerChangeConfirm")
+            .replace("{current}", currentName)
+            .replace("{target}", targetName),
+        {
+            title: i18n.t("salesforce.customerChangeConfirmTitle"),
+            confirmText: i18n.t("salesforce.changeCustomer")
+        }
+    );
+}
+
+async function selectProjectSalesforceCase(projectId, selected, options = {}) {
+    const button = document.getElementById("select-project-salesforce-case");
+    if (button) button.disabled = true;
+    const processInput = document.getElementById("project-customer-process-number");
+    const previousProcessNumber = String(
+        options.previousProcessNumber ?? currentProject?.customerProcessNumber ?? ""
+    ).trim();
+    const restoreProcessNumber = options.restoreProcessNumber === true;
+
+    try {
+        const confirmed = await confirmProjectCaseCustomer(selected);
+        if (!confirmed) {
+            if (restoreProcessNumber && processInput) processInput.value = previousProcessNumber;
+            return false;
+        }
+        const result = await withSalesforceConnectionRetry(async () => {
+            const response = await fetch(
+                `/api/salesforce/cases/${encodeURIComponent(selected.salesforceCaseId)}/select`,
+                { method: "POST" }
+            );
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || i18n.t("salesforce.caseSelectionFailed"));
+            }
+            return data;
+        });
+        const customerSelect = document.getElementById("project-customer");
+        if (customerSelect && result.customerId) {
+            let option = [...customerSelect.options].find(
+                item => String(item.value) === String(result.customerId)
+            );
+            if (!option) {
+                option = new Option(
+                    result.customer?.name || selected.name,
+                    result.customerId
+                );
+                customerSelect.add(option);
+            }
+            customerSelect.value = String(result.customerId);
+        }
+        const processInput = document.getElementById("project-customer-process-number");
+        if (processInput) processInput.value = selected.customerProcessNumber || "";
+        currentProject = {
+            ...(currentProject ?? {}),
+            customerId: result.customerId,
+            customerProcessNumber: selected.customerProcessNumber || "",
+            salesforceCaseId: selected.salesforceCaseId
+        };
+        await saveProject(projectId, getProjectFormData());
+        currentProjectCustomer = await loadProjectCustomer(result.customerId);
+        updateProjectStructurePrices();
+        await showAlert(i18n.t("salesforce.caseSelected"));
+        return true;
+    } catch (error) {
+        if (restoreProcessNumber && processInput) processInput.value = previousProcessNumber;
+        await showAlert(error.message || i18n.t("salesforce.caseSelectionFailed"));
+        return false;
+    } finally {
+        if (button) button.disabled = false;
+    }
+}
+
+function registerProjectCustomerProcessNumber(projectId) {
+    const input = document.getElementById("project-customer-process-number");
+    if (!input) return;
+
+    input.addEventListener("change", async () => {
+        const previousProcessNumber = String(
+            currentProject?.customerProcessNumber ?? ""
+        ).trim();
+        const nextProcessNumber = String(input.value ?? "").trim();
+        input.value = nextProcessNumber;
+        if (nextProcessNumber === previousProcessNumber) return;
+
+        clearTimeout(saveTimeout);
+        const caseButton = document.getElementById("select-project-salesforce-case");
+        input.disabled = true;
+        if (caseButton) caseButton.disabled = true;
+
+        try {
+            if (!nextProcessNumber) {
+                currentProject = {
+                    ...(currentProject ?? {}),
+                    customerProcessNumber: "",
+                    salesforceCaseId: null
+                };
+                await saveProject(projectId);
+                return;
+            }
+
+            const result = await withSalesforceConnectionRetry(async () => {
+                const response = await fetch(
+                    `/api/salesforce/cases/by-number/${encodeURIComponent(nextProcessNumber)}`
+                );
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(
+                        data.error || i18n.t("salesforce.caseNumberNotFound")
+                    );
+                }
+                return data;
+            });
+            await selectProjectSalesforceCase(projectId, result.customer, {
+                previousProcessNumber,
+                restoreProcessNumber: true
+            });
+        } catch (error) {
+            input.value = previousProcessNumber;
+            await showAlert(error.message || i18n.t("salesforce.caseSelectionFailed"));
+        } finally {
+            input.disabled = false;
+            if (caseButton) caseButton.disabled = false;
+        }
+    });
 }
 
 function registerArticleListLayoutSync() {
@@ -6187,6 +6363,11 @@ function generateHandler(
             "input",
             () => {
 
+                if (input.id === "project-customer-process-number") {
+                    clearTimeout(saveTimeout);
+                    return;
+                }
+
                 if (input.id === "project-discount") {
 
                     if (Number(input.value) > 100) {
@@ -6261,6 +6442,18 @@ function generateHandler(
             clearTimeout(
                 saveTimeout
             );
+
+            if (String(customerSelect.value) !== String(currentProject?.customerId ?? "")) {
+                currentProject = {
+                    ...(currentProject ?? {}),
+                    salesforceCaseId: null,
+                    customerProcessNumber: ""
+                };
+                const processInput = document.getElementById(
+                    "project-customer-process-number"
+                );
+                if (processInput) processInput.value = "";
+            }
 
             await saveProject(
                 projectId
@@ -6618,6 +6811,12 @@ function registerProjectOverview(
                         i18n.t("project.overviewPage"),
                     overviewPart:
                         i18n.t("project.overviewPart"),
+                    customer:
+                        i18n.t("project.customer"),
+                    customerNumber:
+                        i18n.t("customers.customerNumber"),
+                    customerProcessNumber:
+                        i18n.t("customers.customerProcessNumber"),
                     summaryFields:
                         i18n.t("project.overviewSummaryFields"),
                     summaryMeters:
@@ -6848,6 +7047,9 @@ function getProjectFormData() {
             document.getElementById(
                 "project-customer-process-number"
             ).value,
+
+        salesforceCaseId:
+            currentProject?.salesforceCaseId ?? null,
 
         projectDiscount:
             document.getElementById(

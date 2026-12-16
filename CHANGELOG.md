@@ -2,6 +2,23 @@
 
 Alle wichtigen Änderungen an ProjectBuilder werden in dieser Datei dokumentiert.
 
+## 1.5.93 - 16.12.2026
+
+### Hinzugefügt
+
+- Ein Projekt kann jetzt bereits vor dem Erzeugen einer Opportunity einen
+  Salesforce-Kundenvorgang auswählen. Der verknüpfte Account wird als lokaler
+  Kunde übernommen und die stabile Case-ID im Projekt gespeichert.
+- Beim Opportunity-Sync wird `Case__c` automatisch gesetzt. Eine manuell
+  eingetragene Kundenvorgangsnummer wird ersatzweise direkt in Salesforce
+  aufgelöst.
+- Kundenvorgangsnummern erscheinen in den Export-Kopfzeilen zusammen mit der
+  Kundennummer.
+- Manuell geänderte Kundenvorgangsnummern werden geprüft; fehlende Kunden
+  werden importiert und abweichende Kunden nur nach Bestätigung ersetzt.
+- Der Projektkopf zeigt die Preis- und Bedarfskennzahlen mit sauberem Abstand
+  zur Projektansicht.
+
 ## 1.5.92 - 16.12.2026
 
 ### Hinzugefügt

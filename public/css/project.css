@@ -495,6 +495,94 @@
 
 }
 
+.project-customer-selector {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    flex-wrap: wrap;
+
+}
+
+.project-customer-selector select {
+
+    flex: 1 1 220px;
+
+    min-width: 0;
+
+}
+
+.project-salesforce-case-button {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 7px;
+
+    min-height: 36px;
+
+    padding: 7px 12px;
+
+    border: 1px solid #176b9b;
+
+    border-radius: 6px;
+
+    background: linear-gradient(180deg, #287fba 0%, #176b9b 100%);
+
+    color: #fff;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    box-shadow: 0 1px 2px rgb(23 107 155 / 18%);
+
+    white-space: nowrap;
+
+}
+
+.project-salesforce-case-button:hover {
+
+    border-color: #0e557e;
+
+    background: linear-gradient(180deg, #3690ca 0%, #0e5c88 100%);
+
+}
+
+.project-salesforce-case-button:focus-visible {
+
+    outline: 3px solid rgb(76 139 245 / 35%);
+
+    outline-offset: 2px;
+
+}
+
+.project-salesforce-case-button:disabled {
+
+    opacity: 0.65;
+
+    cursor: wait;
+
+}
+
+#project-customer-process-number[readonly] {
+
+    background: #f3f6fa;
+
+    color: #526173;
+
+    cursor: default;
+
+}
+
 .project-discount-input-wrapper {
 
     display: flex;

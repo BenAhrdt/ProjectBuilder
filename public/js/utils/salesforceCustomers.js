@@ -21,7 +21,9 @@ export function openSalesforceCustomerDialog({
     localCustomerId = null,
     initialFilters = {},
     autoSearch = false,
-    onComplete
+    onComplete,
+    selectionOnly = false,
+    onSelect
 } = {}) {
     const overlay = document.createElement("div");
     overlay.className = "salesforce-dialog-overlay";
@@ -29,7 +31,7 @@ export function openSalesforceCustomerDialog({
         <div class="salesforce-dialog" role="dialog" aria-modal="true">
             <div class="salesforce-dialog-header">
                 <div>
-                    <h2>${i18n.t("salesforce.searchCustomers")}</h2>
+                    <h2>${i18n.t(selectionOnly ? "salesforce.searchCases" : "salesforce.searchCustomers")}</h2>
                     <p>${i18n.t("salesforce.readOnlyHint")}</p>
                 </div>
                 <div class="salesforce-header-actions">
@@ -49,7 +51,7 @@ export function openSalesforceCustomerDialog({
             <div class="salesforce-results"></div>
             <div class="salesforce-dialog-actions">
                 <button type="button" class="salesforce-cancel">${i18n.t("common.cancel")}</button>
-                <button type="button" class="salesforce-import" disabled>${localCustomerId ? i18n.t("salesforce.applyToCustomer") : i18n.t("salesforce.importSelected")}</button>
+                <button type="button" class="salesforce-import" disabled>${selectionOnly ? i18n.t("salesforce.selectCase") : localCustomerId ? i18n.t("salesforce.applyToCustomer") : i18n.t("salesforce.importSelected")}</button>
             </div>
         </div>
     `;
@@ -62,6 +64,7 @@ export function openSalesforceCustomerDialog({
     const connectButton = overlay.querySelector(".salesforce-connect");
     const close = () => overlay.remove();
     let mouseDownOutside = false;
+    let searchResults = [];
 
     for (const field of ["customerNumber", "customerProcessNumber", "name", "postalCode", "city"]) {
         form.elements[field].value = initialFilters[field] ?? "";
@@ -80,22 +83,25 @@ export function openSalesforceCustomerDialog({
             status.textContent = i18n.t("salesforce.enterFilter");
             return;
         }
+        if (selectionOnly) params.set("casesOnly", "true");
         status.textContent = i18n.t("salesforce.searching");
         searchButton.disabled = true;
         searchButton.textContent = i18n.t("salesforce.searchingButton");
         results.innerHTML = "";
         importButton.disabled = true;
+        searchResults = [];
         try {
             const customers = await readJson(await fetch(`/api/salesforce/customers?${params}`));
+            searchResults = customers;
             status.textContent = customers.length
                 ? i18n.t("salesforce.results").replace("{count}", customers.length)
-                : i18n.t("salesforce.noResults");
+                : i18n.t(selectionOnly ? "salesforce.noCaseResults" : "salesforce.noResults");
             results.innerHTML = customers.length ? `
                 <table class="salesforce-results-table">
                     <thead><tr><th></th><th>${i18n.t("customers.customerProcessNumber")}</th><th>${i18n.t("customers.customerNumber")}</th><th>${i18n.t("customers.name")}</th><th>${i18n.t("customers.address")}</th><th>${i18n.t("customers.postalCode")}</th><th>${i18n.t("customers.city")}</th><th>${i18n.t("salesforce.localStatus")}</th></tr></thead>
                     <tbody>${customers.map(customer => `
                         <tr>
-                            <td><input class="salesforce-result-select" type="${localCustomerId ? "radio" : "checkbox"}" name="salesforce-selection" value="${escapeHtml(customer.salesforceId)}"></td>
+                            <td><input class="salesforce-result-select" type="${localCustomerId || selectionOnly ? "radio" : "checkbox"}" name="salesforce-selection" value="${escapeHtml(selectionOnly ? customer.salesforceCaseId : customer.salesforceId)}"></td>
                             <td>${escapeHtml(customer.customerProcessNumber)}</td>
                             <td>${escapeHtml(customer.customerNumber)}</td>
                             <td>${escapeHtml(customer.name)}</td>
@@ -121,6 +127,15 @@ export function openSalesforceCustomerDialog({
         importButton.disabled = true;
         status.textContent = i18n.t("salesforce.importing");
         try {
+            if (selectionOnly) {
+                const selected = searchResults.find(customer =>
+                    String(customer.salesforceCaseId) === String(ids[0])
+                );
+                if (!selected) throw new Error(i18n.t("salesforce.caseSelectionFailed"));
+                close();
+                await onSelect?.(selected);
+                return;
+            }
             const response = localCustomerId
                 ? await fetch(`/api/salesforce/customers/${localCustomerId}`, {
                     method: "PUT", headers: { "Content-Type": "application/json" },
@@ -180,4 +195,11 @@ export function openSalesforceCustomerDialog({
     if (autoSearch && Object.values(initialFilters).some(value => String(value ?? "").trim())) {
         form.requestSubmit();
     }
+}
+
+export function openSalesforceCaseDialog(options = {}) {
+    return openSalesforceCustomerDialog({
+        ...options,
+        selectionOnly: true
+    });
 }

@@ -10,6 +10,7 @@ test("builds a versioned portable project file with structure, positions and Sal
             customerSalesforceId: "001000000000001AAA", name: "Testprojekt",
             description: "Beschreibung", projectDiscount: 5,
             searchAllArticleData: false,
+            salesforceCaseId: "500000000000001AAA",
             salesforceOpportunityId: "006000000000001AAA",
             salesforceQuoteId: "0Q0000000000001AAA"
         },
@@ -31,6 +32,7 @@ test("builds a versioned portable project file with structure, positions and Sal
     assert.equal(payload.schemaVersion, 1);
     assert.equal(payload.project.customerNumber, "1015004200");
     assert.equal(payload.project.customerProcessNumber, "KV00276341");
+    assert.equal(payload.project.salesforceCaseId, "500000000000001AAA");
     assert.equal(payload.project.salesforceOpportunityId, "006000000000001AAA");
     assert.equal(payload.project.searchAllArticleData, false);
     assert.equal(payload.nodes[0].deviceDesignation, "Z1");

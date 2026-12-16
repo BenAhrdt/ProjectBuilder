@@ -48,6 +48,7 @@ if (!columns.includes("projectDiscount")) {
 
 for (const [name, definition] of [
     ["customerProcessNumber", "TEXT"],
+    ["salesforceCaseId", "TEXT"],
     ["salesforceOpportunityId", "TEXT"],
     ["salesforceQuoteId", "TEXT"],
     ["salesforceSyncedAt", "TEXT"],

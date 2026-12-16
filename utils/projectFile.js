@@ -20,6 +20,7 @@ export function buildProjectFilePayload({
             id: project.id, customerId: project.customerId,
             customerNumber: project.customerNumber ?? null,
             customerSalesforceId: project.customerSalesforceId ?? null,
+            salesforceCaseId: project.salesforceCaseId ?? null,
             name: project.name ?? "",
             customerProcessNumber: project.customerProcessNumber ?? "",
             description: project.description ?? "",

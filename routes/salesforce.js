@@ -95,6 +95,7 @@ function parseSavedProjectFileIds(value, files = []) {
 
 function overviewLabels() {
     return {
+        customer: "Kunde", customerNumber: "Kundennummer", customerProcessNumber: "Kundenvorgangsnummer",
         title: "Übersichtsplan", project: "Projekt", empty: "Leer", noStructure: "Keine Projektstruktur",
         overviewView: "Gesamtübersicht", detailView: "Detailansicht", page: "Seite",
         overviewPart: "Teil",
@@ -216,15 +217,34 @@ function buildOverviewPdf(documents, project) {
         pdf.font("Helvetica-Bold").fontSize(13).fillColor("#1f3552").text(page.title || "Detailseite", 28, 24);
         pdf.font("Helvetica").fontSize(8).fillColor("#526173").text(page.breadcrumb || "", 28, 42);
         pdf.text(`Seite ${index + 1} / ${pages.length}`, 730, 24, { width: 84, align: "right" });
+        const metadataLines = [
+            project.customerName ? `Kunde: ${project.customerName}` : "",
+            project.customerNumber ? `Kundennummer: ${project.customerNumber}` : "",
+            project.customerProcessNumber
+                ? `Kundenvorgangsnummer: ${project.customerProcessNumber}`
+                : ""
+        ].filter(Boolean);
+        if (metadataLines.length > 0) {
+            pdf.font("Helvetica").fontSize(7).fillColor("#526173").text(
+                metadataLines.join("\n"),
+                28,
+                54,
+                { width: 650, lineGap: 0 }
+            );
+        }
         const availableWidth = 785;
-        const availableHeight = 515;
+        const diagramTop =
+            metadataLines.length > 0
+                ? 54 + metadataLines.length * 9 + 4
+                : 62;
+        const availableHeight = 577 - diagramTop;
         const scale = Math.min(
             availableWidth / Math.max(Number(page.diagram.width) || 1, 1),
             availableHeight / Math.max(Number(page.diagram.height) || 1, 1)
         );
         const width = (Number(page.diagram.width) || 1) * scale;
         const height = (Number(page.diagram.height) || 1) * scale;
-        SVGtoPDF(pdf, page.diagram.svg, 28 + (availableWidth - width) / 2, 62 + (availableHeight - height) / 2, {
+        SVGtoPDF(pdf, page.diagram.svg, 28 + (availableWidth - width) / 2, diagramTop + (availableHeight - height) / 2, {
             width, height, preserveAspectRatio: "xMidYMid meet"
         });
     });
@@ -282,7 +302,13 @@ async function synchronizeProjectDocuments(opportunityId, project, nodes, nodeAr
     const generators = {
         overview: async () => {
             const documents = buildOverviewDocuments({
-                project, customer: { name: project.customerName }, nodes, nodeArticles,
+                project,
+                customer: {
+                    name: project.customerName,
+                    customerNumber: project.customerNumber,
+                    customerProcessNumber: project.customerProcessNumber
+                },
+                nodes, nodeArticles,
                 articles: nodeArticles, labels: overviewLabels(), showPrices: true,
                 nodeLabels: effectiveNodeLabels,
                 nodeLabelSettings,
@@ -747,6 +773,37 @@ router.get("/customers", async (req, res) => {
     } catch (error) { handleError(res, error); }
 });
 
+router.post("/cases/:caseId/select", async (req, res) => {
+    try {
+        const customer = await salesforce.getCaseCustomerById(req.params.caseId);
+        if (!customer?.salesforceCaseId || !customer.salesforceId) {
+            return res.status(404).json({
+                success: false,
+                error: "Salesforce-Kundenvorgang nicht gefunden."
+            });
+        }
+        const result = syncCustomer(customer, null, "salesforce-case-select");
+        res.json({
+            success: true,
+            customerId: result.id,
+            customer
+        });
+    } catch (error) { handleError(res, error); }
+});
+
+router.get("/cases/by-number/:caseNumber", async (req, res) => {
+    try {
+        const customer = await salesforce.findCaseCustomerByNumber(req.params.caseNumber);
+        if (!customer?.salesforceCaseId || !customer.salesforceId) {
+            return res.status(404).json({
+                success: false,
+                error: "Kein Salesforce-Kundenvorgang zu dieser Nummer gefunden."
+            });
+        }
+        res.json({ success: true, customer });
+    } catch (error) { handleError(res, error); }
+});
+
 router.post("/customers/import", async (req, res) => {
     try {
         const customers = await salesforce.getCustomersByIds(req.body.salesforceIds ?? []);
@@ -1167,6 +1224,20 @@ router.post("/projects/:projectId/opportunity-quote", async (req, res) => {
         const { opportunityLineItems, quoteLineItems } = buildSalesforceLineItems(pricedPositions);
 
         let opportunity = existingOpportunity;
+        const storedCaseId = String(project.salesforceCaseId ?? "").trim();
+        let linkedCase = /^[a-zA-Z0-9]{15,18}$/.test(storedCaseId)
+            ? {
+                salesforceCaseId: storedCaseId,
+                customerProcessNumber: project.customerProcessNumber
+            }
+            : null;
+        if (!linkedCase && project.customerProcessNumber) {
+            linkedCase = await salesforce.findCaseCustomerByNumber(project.customerProcessNumber);
+        }
+        const linkedCaseId = linkedCase?.salesforceCaseId
+            && /^[a-zA-Z0-9]{15,18}$/.test(String(linkedCase.salesforceCaseId))
+            ? linkedCase.salesforceCaseId
+            : null;
         const opportunityFields = {
             Name: project.name || `ProjectBuilder ${project.id}`,
             AccountId: accountId,
@@ -1174,7 +1245,8 @@ router.post("/projects/:projectId/opportunity-quote", async (req, res) => {
             CurrencyIsoCode: currencyIsoCode,
             StageName: req.body.stageName || opportunity?.StageName || "Needs Analysis",
             CloseDate: req.body.closeDate || opportunity?.CloseDate || addDays(new Date(), 30),
-            Description: project.description || null
+            Description: project.description || null,
+            ...(linkedCaseId ? { Case__c: linkedCaseId } : {})
         };
         const opportunityCreated = !opportunity;
         if (opportunity) {
@@ -1184,13 +1256,19 @@ router.post("/projects/:projectId/opportunity-quote", async (req, res) => {
             opportunity = { Id: result.id, Name: opportunityFields.Name };
         }
         const customerProcessNumber = String(
-            project.customerProcessNumber || opportunity.Case__r?.CaseNumber || ""
+            project.customerProcessNumber
+            || linkedCase?.customerProcessNumber
+            || opportunity.Case__r?.CaseNumber
+            || ""
         ).trim();
+        const salesforceCaseId = linkedCaseId
+            || opportunity.Case__c
+            || (/^[a-zA-Z0-9]{15,18}$/.test(storedCaseId) ? storedCaseId : null);
         database.projects.prepare(`
             UPDATE projects
-            SET salesforceOpportunityId = ?, customerProcessNumber = ?
+            SET salesforceOpportunityId = ?, salesforceCaseId = ?, customerProcessNumber = ?
             WHERE id = ?
-        `).run(opportunity.Id, customerProcessNumber, project.id);
+        `).run(opportunity.Id, salesforceCaseId, customerProcessNumber, project.id);
         if (syncScope === "opportunity") {
             if (opportunity.SyncedQuoteId) {
                 await salesforce.synchronizeQuote(opportunity.Id, null);

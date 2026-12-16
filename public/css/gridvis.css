@@ -1426,11 +1426,11 @@ body.gridvis-nav-open #below::before {
 
 /* Flat detail-page chrome for projects and customers. */
 #view:has(#project-content) {
-    grid-template-rows: 78px minmax(0, 1fr);
+    grid-template-rows: 88px minmax(0, 1fr);
 }
 
 #view:has(#project-content) > .project-view-header {
-    min-height: 78px;
+    min-height: 88px;
     box-sizing: border-box;
     align-items: flex-start;
     gap: 16px;
@@ -1483,12 +1483,16 @@ body.gridvis-nav-open #below::before {
 }
 
 #view:has(#project-content) .project-price-summary {
-    margin: 0;
+    margin: 0 0 4px;
     padding: 6px 8px;
     border-color: #c5d2df;
     border-radius: 2px;
     background: #f7fafc;
     box-shadow: none;
+}
+
+#view:has(#project-content) .project-price-summary-requirements-row {
+    padding-bottom: 4px;
 }
 
 #view:has(#project-content) .project-price-summary-item {
@@ -2084,13 +2088,13 @@ body.gridvis-nav-open #below::before {
 /* Projektkopf kompakter halten, damit die eigentliche Arbeitsflaeche frueher
    beginnt. */
 #view:has(#project-content) {
-    grid-template-rows: 68px minmax(0, 1fr);
+    grid-template-rows: 96px minmax(0, 1fr);
     background: var(--gridvis-workspace);
 }
 
 #view:has(#project-content) > .project-view-header {
-    min-height: 68px;
-    padding: 6px 10px;
+    min-height: 96px;
+    padding: 8px 10px;
     gap: 12px;
     border-bottom: 1px solid #aab8c5;
     background: #fff;
@@ -2109,8 +2113,13 @@ body.gridvis-nav-open #below::before {
 
 #view:has(#project-content) .project-price-summary {
     width: min(1080px, 76%);
-    min-height: 44px;
-    padding: 4px 6px;
+    min-height: 64px;
+    margin: 0 0 8px;
+    padding: 6px 8px 8px;
+}
+
+#view:has(#project-content) .project-price-summary-requirements-row {
+    padding-bottom: 5px;
 }
 
 #view:has(#project-content) .project-price-summary-item {

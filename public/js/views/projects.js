@@ -126,6 +126,12 @@ async function renderView() {
                         placeholder="${i18n.t("projects.projectname")}"
                     >
 
+                    <input
+                        id="project-customer-process-number"
+                        type="text"
+                        placeholder="${i18n.t("projects.customerProcessNumber")}"
+                    >
+
                     <div class="project-select-wrapper">
                         <select
                             id="project-customer"
@@ -174,6 +180,13 @@ async function renderView() {
                             <button class="project-sort-button" type="button" data-sort-key="name">
                                 ${i18n.t("projects.projectname")}
                                 <span class="project-sort-indicator" aria-hidden="true">↕</span>
+                            </button>
+                        </th>
+
+                        <th data-sort-key="customerProcessNumber" aria-sort="none">
+                            <button class="project-sort-button" type="button" data-sort-key="customerProcessNumber">
+                                ${i18n.t("projects.customerProcessNumber")}
+                                <span class="project-sort-indicator" aria-hidden="true">â†•</span>
                             </button>
                         </th>
 
@@ -308,6 +321,11 @@ function generateHandler() {
                     "project-description"
                 ).value;
 
+            const customerProcessNumber =
+                document.getElementById(
+                    "project-customer-process-number"
+                ).value;
+
             const customerId =
                 document.getElementById(
                     "project-customer"
@@ -326,6 +344,8 @@ function generateHandler() {
                     body: JSON.stringify({
 
                         customerId,
+
+                        customerProcessNumber,
 
                         name,
 
@@ -760,6 +780,9 @@ function confirmProjectImport(preview) {
     return showConfirm([
         i18n.t("projects.importPreview"), "",
         `${i18n.t("projects.projectname")}: ${preview.projectName}`,
+        ...(preview.customerProcessNumber
+            ? [`${i18n.t("projects.customerProcessNumber")}: ${preview.customerProcessNumber}`]
+            : []),
         `${i18n.t("projects.importNodeCount")}: ${preview.nodeCount}`,
         `${i18n.t("projects.importPositionCount")}: ${preview.positionCount}`, "",
         i18n.t("projects.importConfirm")
@@ -780,6 +803,10 @@ function renderProjectRows(projects) {
 
                 <td>
                     ${escapeHtml(project.name)}
+                </td>
+
+                <td>
+                    ${escapeHtml(project.customerProcessNumber)}
                 </td>
 
                 <td>

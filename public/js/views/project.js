@@ -663,6 +663,19 @@ async function renderView(
 
                         <div class="project-form-row">
 
+                            <label for="project-customer-process-number">
+                                ${i18n.t("project.customerProcessNumber")}:
+                            </label>
+
+                            <input
+                                id="project-customer-process-number"
+                                value="${escapeAttribute(project.customerProcessNumber ?? "")}"
+                            >
+
+                        </div>
+
+                        <div class="project-form-row">
+
                             <label>
                                 ${i18n.t("project.projectDiscount")}:
                             </label>
@@ -6830,6 +6843,11 @@ function getProjectFormData() {
             document.getElementById(
                 "project-customer"
             ).value || null,
+
+        customerProcessNumber:
+            document.getElementById(
+                "project-customer-process-number"
+            ).value,
 
         projectDiscount:
             document.getElementById(

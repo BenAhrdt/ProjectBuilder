@@ -2,6 +2,22 @@
 
 All notable changes to ProjectBuilder are documented here.
 
+## 1.5.92 - 2026-12-16
+
+### Added
+
+- The Salesforce customer search can now search by the customer process number
+  from the Salesforce Case object. The linked Account is imported as the
+  customer, so prospects without a customer number can also be found.
+- Projects can store a customer process number and show it in the project
+  overview and project details. Opportunity imports and synchronizations take
+  the number from the related Case.
+
+### Changed
+
+- The Excel sheet `Druck ohne Rabatte` is now called `Druck effektive Preise`,
+  making clear that it contains discounted prices rather than list prices.
+
 ## 1.5.91 - 2026-12-13
 
 ### Added

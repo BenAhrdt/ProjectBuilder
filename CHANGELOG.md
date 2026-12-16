@@ -2,6 +2,24 @@
 
 Alle wichtigen Änderungen an ProjectBuilder werden in dieser Datei dokumentiert.
 
+## 1.5.92 - 16.12.2026
+
+### Hinzugefügt
+
+- Die Salesforce-Kundensuche kann jetzt nach der Kundenvorgangsnummer aus dem
+  Salesforce-Kundenvorgang (`Case`) suchen. Der verknüpfte Account wird als
+  Kunde übernommen, sodass auch Interessenten ohne Kundennummer gefunden
+  werden können.
+- Projekte können eine Kundenvorgangsnummer speichern und zeigen sie in der
+  Projektübersicht und in den Projektdetails. Bei Opportunity-Importen und
+  -Synchronisationen wird die Nummer aus der Case-Verknüpfung übernommen.
+
+### Geändert
+
+- Das Excel-Blatt `Druck ohne Rabatte` heißt jetzt `Druck effektive Preise`,
+  damit die rabattierten Preise nicht fälschlich als Listenpreise verstanden
+  werden.
+
 ## 1.5.91 - 13.12.2026
 
 ### Hinzugefügt

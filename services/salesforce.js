@@ -295,6 +295,13 @@ const CUSTOMER_FIELDS = [
     "BillingCity", "BillingCountry", "LastModifiedDate"
 ].join(", ");
 
+const CASE_CUSTOMER_FIELDS = [
+    "Id", "CaseNumber", "LastModifiedDate",
+    "Account.Id", "Account.Name", "Account.Owner.Name", "Account.ExtID__c",
+    "Account.BillingStreet", "Account.BillingPostalCode", "Account.BillingCity",
+    "Account.BillingCountry", "Account.LastModifiedDate"
+].join(", ");
+
 function mapCustomer(record) {
     return {
         salesforceId: record.Id,
@@ -306,6 +313,15 @@ function mapCustomer(record) {
         city: record.BillingCity ?? "",
         country: record.BillingCountry ?? "",
         salesforceLastModifiedAt: record.LastModifiedDate ?? null
+    };
+}
+
+function mapCaseCustomer(record) {
+    if (!record?.Account?.Id) return null;
+    return {
+        ...mapCustomer(record.Account),
+        customerProcessNumber: record.CaseNumber ?? "",
+        salesforceCaseId: record.Id ?? null
     };
 }
 
@@ -361,7 +377,7 @@ export async function warmConnection() {
 }
 
 export async function searchCustomers(filters) {
-    const clauses = [];
+    const accountClauses = [];
     const mappings = {
         name: "Name",
         customerNumber: "ExtID__c",
@@ -370,11 +386,34 @@ export async function searchCustomers(filters) {
     };
     for (const [key, field] of Object.entries(mappings)) {
         const value = String(filters[key] ?? "").trim();
-        if (value) clauses.push(`${field} LIKE '%${escapeSoql(value)}%'`);
+        if (value) accountClauses.push({
+            field,
+            value,
+            clause: `${field} LIKE '%${escapeSoql(value)}%'`
+        });
     }
-    if (clauses.length === 0) throw new Error("Mindestens ein Suchfilter ist erforderlich.");
+    const customerProcessNumber = String(filters.customerProcessNumber ?? "").trim();
+    if (accountClauses.length === 0 && !customerProcessNumber) {
+        throw new Error("Mindestens ein Suchfilter ist erforderlich.");
+    }
+
+    if (customerProcessNumber) {
+        const caseClauses = [
+            `CaseNumber LIKE '%${escapeSoql(customerProcessNumber)}%'`,
+            ...accountClauses.map(item => `Account.${item.clause}`)
+        ];
+        const result = await query(`
+            SELECT ${CASE_CUSTOMER_FIELDS}
+            FROM Case
+            WHERE ${caseClauses.join(" AND ")}
+            ORDER BY LastModifiedDate DESC
+            LIMIT 50
+        `);
+        return result.records.map(mapCaseCustomer).filter(Boolean);
+    }
+
     const result = await query(
-        `SELECT ${CUSTOMER_FIELDS} FROM Account WHERE ${clauses.join(" AND ")} ORDER BY Name LIMIT 50`
+        `SELECT ${CUSTOMER_FIELDS} FROM Account WHERE ${accountClauses.map(item => item.clause).join(" AND ")} ORDER BY Name LIMIT 50`
     );
     return result.records.map(mapCustomer);
 }
@@ -1022,7 +1061,8 @@ export async function getPricebookAvailability(pricebookId, articleNumbers) {
 export async function getOpportunity(id) {
     if (!id) return null;
     const result = await query(`
-        SELECT Id, Name, AccountId, Pricebook2Id, StageName, CloseDate, CurrencyIsoCode, SyncedQuoteId
+        SELECT Id, Name, AccountId, Pricebook2Id, StageName, CloseDate, CurrencyIsoCode, SyncedQuoteId,
+            Case__c, Case__r.CaseNumber
         FROM Opportunity
         WHERE Id = '${escapeSoql(id)}'
         LIMIT 1
@@ -1080,11 +1120,13 @@ export async function searchProjectFileOpportunities(search) {
     if (value.length < 2) throw new Error("Bitte mindestens zwei Suchzeichen eingeben.");
     const escaped = escapeSoql(value);
     const result = await query(`
-        SELECT Id, Name, StageName, LastModifiedDate, Account.Id, Account.Name, Account.ExtID__c
+        SELECT Id, Name, StageName, LastModifiedDate, Account.Id, Account.Name, Account.ExtID__c,
+            Case__r.CaseNumber
         FROM Opportunity
         WHERE Name LIKE '%${escaped}%'
            OR Account.Name LIKE '%${escaped}%'
            OR Account.ExtID__c LIKE '%${escaped}%'
+           OR Case__r.CaseNumber LIKE '%${escaped}%'
         ORDER BY LastModifiedDate DESC LIMIT 50
     `);
     if (result.records.length === 0) return [];
@@ -1105,6 +1147,7 @@ export async function searchProjectFileOpportunities(search) {
         accountId: opportunity.Account?.Id ?? null,
         accountName: opportunity.Account?.Name ?? "",
         customerNumber: opportunity.Account?.ExtID__c ?? "",
+        customerProcessNumber: opportunity.Case__r?.CaseNumber ?? "",
         hasProjectFile: fileByOpportunity.has(String(opportunity.Id)),
         projectFileModifiedAt: fileByOpportunity.get(String(opportunity.Id))
             ?.ContentDocument?.LatestPublishedVersion?.LastModifiedDate ?? null

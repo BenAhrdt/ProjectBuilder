@@ -2,6 +2,23 @@
 
 Aquí se documentan todos los cambios importantes de ProjectBuilder.
 
+## 1.5.92 - 16.12.2026
+
+### Añadido
+
+- La búsqueda de clientes de Salesforce ahora permite buscar por el número de
+  proceso de cliente del objeto Case de Salesforce. La Cuenta vinculada se
+  importa como cliente, por lo que también se pueden encontrar interesados sin
+  número de cliente.
+- Los proyectos pueden guardar un número de proceso de cliente y mostrarlo en
+  la vista general y en los detalles del proyecto. Las importaciones y
+  sincronizaciones de Opportunities toman el número del Case relacionado.
+
+### Modificado
+
+- La hoja de Excel `Druck ohne Rabatte` ahora se llama `Druck effektive Preise`,
+  para dejar claro que contiene precios con descuento y no precios de lista.
+
 ## 1.5.91 - 13.12.2026
 
 ### Añadido

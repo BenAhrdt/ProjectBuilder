@@ -285,14 +285,15 @@ function renderProjects(projects) {
         </div>
         <div id="customer-project-form" class="customer-project-form hidden">
             <input id="new-project-name" type="text" placeholder="${i18n.t("projects.projectname")}">
+            <input id="new-project-customer-process-number" type="text" placeholder="${i18n.t("projects.customerProcessNumber")}">
             <textarea id="new-project-description" rows="1" placeholder="${i18n.t("projects.description")}"></textarea>
             <button id="cancel-customer-project" type="button">${i18n.t("common.cancel")}</button>
             <button id="save-customer-project" type="button">${i18n.t("common.save")}</button>
         </div>
         ${projects.length ? `<div class="customer-projects-table-wrap"><table class="customer-projects-table">
-            <thead><tr><th>${i18n.t("customer.projectName")}</th><th>${i18n.t("customer.description")}</th><th>${i18n.t("common.actions")}</th></tr></thead>
+            <thead><tr><th>${i18n.t("customer.projectName")}</th><th>${i18n.t("projects.customerProcessNumber")}</th><th>${i18n.t("customer.description")}</th><th>${i18n.t("common.actions")}</th></tr></thead>
             <tbody>${projects.map(project => `<tr class="customer-project-row" data-id="${project.id}" tabindex="0" role="link">
-                <td>${escapeHtml(project.name)}</td><td>${escapeHtml(project.description)}</td>
+                <td>${escapeHtml(project.name)}</td><td>${escapeHtml(project.customerProcessNumber)}</td><td>${escapeHtml(project.description)}</td>
                 <td class="customer-project-actions"><button type="button" class="duplicate-customer-project" data-id="${project.id}">${i18n.t("common.duplicate")}</button></td>
             </tr>`).join("")}</tbody></table></div>` : `<div class="customer-projects-empty">${i18n.t("customer.noProjects")}</div>`}
     </div>`;
@@ -746,6 +747,7 @@ function registerAdditionalInfoAutoResize() {
 function registerCustomerProjectCreation(customerId) {
     const form = document.getElementById("customer-project-form");
     const nameInput = document.getElementById("new-project-name");
+    const processNumberInput = document.getElementById("new-project-customer-process-number");
     const descriptionInput = document.getElementById("new-project-description");
     const addButton = document.getElementById("add-customer-project");
     const saveButton = document.getElementById("save-customer-project");
@@ -757,6 +759,7 @@ function registerCustomerProjectCreation(customerId) {
     document.getElementById("cancel-customer-project")?.addEventListener("click", () => {
         form.classList.add("hidden");
         nameInput.value = "";
+        processNumberInput.value = "";
         descriptionInput.value = "";
     });
     saveButton?.addEventListener("click", async () => {
@@ -773,6 +776,7 @@ function registerCustomerProjectCreation(customerId) {
                 body: JSON.stringify({
                     customerId,
                     name,
+                    customerProcessNumber: processNumberInput.value,
                     description: descriptionInput.value
                 })
             });

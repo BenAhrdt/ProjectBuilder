@@ -39,6 +39,7 @@ export function openSalesforceCustomerDialog({
             </div>
             <form class="salesforce-filters">
                 <input name="customerNumber" placeholder="${i18n.t("customers.customerNumber")}">
+                <input name="customerProcessNumber" placeholder="${i18n.t("customers.customerProcessNumber")}">
                 <input name="name" placeholder="${i18n.t("customers.name")}">
                 <input name="postalCode" placeholder="${i18n.t("customers.postalCode")}">
                 <input name="city" placeholder="${i18n.t("customers.city")}">
@@ -62,7 +63,7 @@ export function openSalesforceCustomerDialog({
     const close = () => overlay.remove();
     let mouseDownOutside = false;
 
-    for (const field of ["customerNumber", "name", "postalCode", "city"]) {
+    for (const field of ["customerNumber", "customerProcessNumber", "name", "postalCode", "city"]) {
         form.elements[field].value = initialFilters[field] ?? "";
     }
 
@@ -91,10 +92,11 @@ export function openSalesforceCustomerDialog({
                 : i18n.t("salesforce.noResults");
             results.innerHTML = customers.length ? `
                 <table class="salesforce-results-table">
-                    <thead><tr><th></th><th>${i18n.t("customers.customerNumber")}</th><th>${i18n.t("customers.name")}</th><th>${i18n.t("customers.address")}</th><th>${i18n.t("customers.postalCode")}</th><th>${i18n.t("customers.city")}</th><th>${i18n.t("salesforce.localStatus")}</th></tr></thead>
+                    <thead><tr><th></th><th>${i18n.t("customers.customerProcessNumber")}</th><th>${i18n.t("customers.customerNumber")}</th><th>${i18n.t("customers.name")}</th><th>${i18n.t("customers.address")}</th><th>${i18n.t("customers.postalCode")}</th><th>${i18n.t("customers.city")}</th><th>${i18n.t("salesforce.localStatus")}</th></tr></thead>
                     <tbody>${customers.map(customer => `
                         <tr>
                             <td><input class="salesforce-result-select" type="${localCustomerId ? "radio" : "checkbox"}" name="salesforce-selection" value="${escapeHtml(customer.salesforceId)}"></td>
+                            <td>${escapeHtml(customer.customerProcessNumber)}</td>
                             <td>${escapeHtml(customer.customerNumber)}</td>
                             <td>${escapeHtml(customer.name)}</td>
                             <td>${escapeHtml(customer.street)}</td>

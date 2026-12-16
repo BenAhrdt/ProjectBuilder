@@ -1183,9 +1183,14 @@ router.post("/projects/:projectId/opportunity-quote", async (req, res) => {
             const result = await salesforce.createOpportunity(opportunityFields);
             opportunity = { Id: result.id, Name: opportunityFields.Name };
         }
+        const customerProcessNumber = String(
+            project.customerProcessNumber || opportunity.Case__r?.CaseNumber || ""
+        ).trim();
         database.projects.prepare(`
-            UPDATE projects SET salesforceOpportunityId = ? WHERE id = ?
-        `).run(opportunity.Id, project.id);
+            UPDATE projects
+            SET salesforceOpportunityId = ?, customerProcessNumber = ?
+            WHERE id = ?
+        `).run(opportunity.Id, customerProcessNumber, project.id);
         if (syncScope === "opportunity") {
             if (opportunity.SyncedQuoteId) {
                 await salesforce.synchronizeQuote(opportunity.Id, null);

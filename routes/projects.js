@@ -693,6 +693,8 @@ router.get(
 
                 projects.name,
 
+                projects.customerProcessNumber,
+
                 projects.description,
 
                 projects.salesforceOpportunityId,
@@ -706,6 +708,7 @@ router.get(
 
             WHERE (
                 projects.name LIKE @search
+                OR projects.customerProcessNumber LIKE @search
                 OR projects.description LIKE @search
                 OR customers.name LIKE @search
             )
@@ -851,6 +854,10 @@ function getProjectFile(projectId, fileId) {
 function normalizeProjectFileName(value) {
     const name = path.basename(String(value ?? "").replaceAll("\\", "/")).trim();
     return name.slice(0, 255) || "Datei";
+}
+
+function normalizeCustomerProcessNumber(value) {
+    return String(value ?? "").trim().slice(0, 120);
 }
 
 function getProjectFileResponse(file) {
@@ -1122,6 +1129,7 @@ router.post(
 
                 customerId,
                 name,
+                customerProcessNumber,
                 description,
                 projectDiscount
 
@@ -1131,6 +1139,7 @@ router.post(
 
                 @customerId,
                 @name,
+                @customerProcessNumber,
                 @description,
                 @projectDiscount
 
@@ -1143,6 +1152,9 @@ router.post(
 
             name:
                 req.body.name,
+
+            customerProcessNumber:
+                normalizeCustomerProcessNumber(req.body.customerProcessNumber),
 
             description:
                 req.body.description,
@@ -1171,11 +1183,15 @@ router.get("/import/salesforce/opportunities", async (req, res) => {
 
 router.post("/import/salesforce/preview", async (req, res) => {
     try {
-        const downloaded = await salesforce.downloadOpportunityProjectFile(req.body.opportunityId);
+        const [downloaded, opportunity] = await Promise.all([
+            salesforce.downloadOpportunityProjectFile(req.body.opportunityId),
+            salesforce.getOpportunity(req.body.opportunityId)
+        ]);
         const payload = parseProjectJson(downloaded.data);
         const validation = validateProjectImportPayload(payload);
         res.json({
             ok: true, projectName: payload.project?.name ?? "",
+            customerProcessNumber: opportunity?.Case__r?.CaseNumber ?? "",
             customerNumber: payload.project?.customerNumber ?? "",
             nodeCount: payload.nodes.length, positionCount: payload.positions.length,
             missingArticleNumbers: validation.missingArticleNumbers,
@@ -1188,7 +1204,10 @@ router.post("/import/salesforce/preview", async (req, res) => {
 
 router.post("/import/salesforce", async (req, res) => {
     try {
-        const downloaded = await salesforce.downloadOpportunityProjectFile(req.body.opportunityId);
+        const [downloaded, opportunity] = await Promise.all([
+            salesforce.downloadOpportunityProjectFile(req.body.opportunityId),
+            salesforce.getOpportunity(req.body.opportunityId)
+        ]);
         const payload = parseProjectJson(downloaded.data);
         const validation = validateProjectImportPayload(payload);
         if (validation.missingArticleNumbers.length > 0) {
@@ -1198,7 +1217,8 @@ router.post("/import/salesforce", async (req, res) => {
         await ensureSalesforceImportCustomer(payload.project);
         const project = importProjectPayload(payload, {
             preserveSalesforceLinks: true,
-            opportunityId: req.body.opportunityId
+            opportunityId: req.body.opportunityId,
+            customerProcessNumber: opportunity?.Case__r?.CaseNumber ?? ""
         });
         if (payload.project.customerSalesforceId) {
             database.projects.prepare(`
@@ -1237,7 +1257,10 @@ router.post("/:id/import/salesforce", async (req, res) => {
             return res.status(400).json({ ok: false, error: "Das Projekt ist mit keiner Salesforce-Opportunity verknüpft." });
         }
 
-        const downloaded = await salesforce.downloadOpportunityProjectFile(opportunityId);
+        const [downloaded, opportunity] = await Promise.all([
+            salesforce.downloadOpportunityProjectFile(opportunityId),
+            salesforce.getOpportunity(opportunityId)
+        ]);
         const payload = parseProjectJson(downloaded.data);
         const validation = validateProjectImportPayload(payload);
         if (validation.missingArticleNumbers.length > 0) {
@@ -1248,7 +1271,10 @@ router.post("/:id/import/salesforce", async (req, res) => {
             });
         }
         await ensureSalesforceImportCustomer(payload.project);
-        const updatedProject = replaceProjectPayload(project.id, payload, { opportunityId });
+        const updatedProject = replaceProjectPayload(project.id, payload, {
+            opportunityId,
+            customerProcessNumber: opportunity?.Case__r?.CaseNumber ?? ""
+        });
         res.json({ ok: true, project: updatedProject, modifiedAt: downloaded.modifiedAt });
     } catch (error) {
         res.status(400).json({ ok: false, error: error.message });
@@ -1422,6 +1448,8 @@ router.put(
 
                 name = @name,
 
+                customerProcessNumber = @customerProcessNumber,
+
                 description = @description,
 
                 projectDiscount = @projectDiscount,
@@ -1442,6 +1470,9 @@ router.put(
 
             name:
                 req.body.name,
+
+            customerProcessNumber:
+                normalizeCustomerProcessNumber(req.body.customerProcessNumber),
 
             description:
                 req.body.description,
@@ -2202,6 +2233,7 @@ function importProjectPayload(payload, options = {}) {
                     INSERT INTO projects (
                         customerId,
                         name,
+                        customerProcessNumber,
                         description,
                         projectDiscount,
                         searchAllArticleData,
@@ -2214,6 +2246,7 @@ function importProjectPayload(payload, options = {}) {
                     VALUES (
                         @customerId,
                         @name,
+                        @customerProcessNumber,
                         @description,
                         @projectDiscount,
                         @searchAllArticleData,
@@ -2297,6 +2330,10 @@ function importProjectPayload(payload, options = {}) {
                         getImportCustomerId(payload.project),
                     name:
                         payload.project.name ?? "Importiertes Projekt",
+                    customerProcessNumber:
+                        normalizeCustomerProcessNumber(
+                            options.customerProcessNumber ?? payload.project.customerProcessNumber
+                        ),
                     description:
                         payload.project.description ?? "",
                     projectDiscount:
@@ -2690,13 +2727,13 @@ function buildProjectWorkbook(
             }
         );
 
-    const printSheetWithoutDiscounts =
+    const printSheetEffectivePrices =
         buildPrintableStructureSheet(
             exportData,
             {
                 includeDiscounts: false,
                 priceMode: "discounted",
-                sheetTitle: "Projektstruktur ohne Rabatte"
+                sheetTitle: "Projektstruktur effektive Preise"
             }
         );
 
@@ -2740,8 +2777,8 @@ function buildProjectWorkbook(
 
     XLSX.utils.book_append_sheet(
         workbook,
-        printSheetWithoutDiscounts,
-        "Druck ohne Rabatte"
+        printSheetEffectivePrices,
+        "Druck effektive Preise"
     );
 
     XLSX.utils.book_append_sheet(
@@ -2835,10 +2872,10 @@ export async function buildProjectWorkbookBuffer(
         exportData,
         imageCache,
         {
-            sheetName: "Druck ohne Rabatte",
+            sheetName: "Druck effektive Preise",
             includeDiscounts: false,
             priceMode: "discounted",
-            title: "Projektstruktur ohne Rabatte"
+            title: "Projektstruktur effektive Preise"
         }
     );
 
@@ -7940,7 +7977,7 @@ function replaceProjectPayload(projectId, payload, options = {}) {
         const customerId = getImportCustomerId(payload.project);
         database.projects.prepare(`
             UPDATE projects SET customerId = ?, name = ?, description = ?, projectDiscount = ?, searchAllArticleData = ?, overviewColors = ?,
-                salesforceOpportunityId = ?, salesforceQuoteId = ?, salesforceSyncedAt = ?
+                customerProcessNumber = ?, salesforceOpportunityId = ?, salesforceQuoteId = ?, salesforceSyncedAt = ?
             WHERE id = ?
         `).run(
             customerId,
@@ -7955,6 +7992,11 @@ function replaceProjectPayload(projectId, payload, options = {}) {
             typeof payload.project.overviewColors === "string"
                 ? payload.project.overviewColors
                 : JSON.stringify(payload.project.overviewColors ?? {}),
+            normalizeCustomerProcessNumber(
+                options.customerProcessNumber
+                    ?? payload.project.customerProcessNumber
+                    ?? existing.customerProcessNumber
+            ),
             options.opportunityId ?? payload.project.salesforceOpportunityId ?? existing.salesforceOpportunityId,
             payload.project.salesforceQuoteId ?? existing.salesforceQuoteId,
             new Date().toISOString(),

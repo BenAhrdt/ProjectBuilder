@@ -32,7 +32,7 @@ const tableColumns = {
         "pg13", "pg14", "pg15", "pg16", "pg17"
     ],
     projects: [
-        "id", "customerId", "name", "description", "projectDiscount",
+        "id", "customerId", "name", "customerProcessNumber", "description", "projectDiscount",
         "salesforceOpportunityId", "salesforceQuoteId", "salesforceSyncedAt"
     ],
     projectNodes: [

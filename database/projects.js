@@ -17,6 +17,8 @@ database.prepare(`
 
         name TEXT,
 
+        customerProcessNumber TEXT,
+
         description TEXT,
 
         projectDiscount REAL DEFAULT 0
@@ -45,6 +47,7 @@ if (!columns.includes("projectDiscount")) {
 }
 
 for (const [name, definition] of [
+    ["customerProcessNumber", "TEXT"],
     ["salesforceOpportunityId", "TEXT"],
     ["salesforceQuoteId", "TEXT"],
     ["salesforceSyncedAt", "TEXT"],

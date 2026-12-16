@@ -443,7 +443,9 @@ function renderResults(query, projectId, customers, projects, articles, nodes) {
         { label: i18n.t("search.customers"), type: "customer", items: customers,
             title: item => item.name, detail: item => [item.customerNumber, item.city].filter(Boolean).join(" · ") },
         { label: i18n.t("search.projects"), type: "project", items: projects,
-            title: item => item.name, detail: item => item.customerName || item.description || "" },
+            title: item => item.name,
+            detail: item => [item.customerProcessNumber, item.customerName, item.description]
+                .filter(Boolean).join(" · ") },
         { label: i18n.t("search.articles"), type: "article", items: articles,
             title: item => item.articleNumber, detail: item => item.manufacturerType || item.description || "" }
     ].filter(group => group.items.length);

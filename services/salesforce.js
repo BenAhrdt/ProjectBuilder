@@ -1096,6 +1096,21 @@ export async function getOpportunity(id) {
     return result.records[0] ?? null;
 }
 
+export async function getOpportunityForProjectImport(id) {
+    if (!id) return null;
+    const result = await query(`
+        SELECT Id, Name, AccountId, Account.Id, Account.Name, Account.ExtID__c,
+            Case__c, Case__r.CaseNumber,
+            (SELECT Id, Product2Id, Product2.ProductCode, Product2.Name, Quantity
+             FROM OpportunityLineItems
+             ORDER BY SortOrder, CreatedDate)
+        FROM Opportunity
+        WHERE Id = '${escapeSoql(id)}'
+        LIMIT 1
+    `);
+    return result.records[0] ?? null;
+}
+
 export async function findRecentEmptyOpportunity(accountId, name, pricebookId) {
     const earliest = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
     const result = await query(`
@@ -1180,7 +1195,7 @@ export async function searchProjectFileOpportunities(search) {
     }));
 }
 
-export async function downloadOpportunityProjectFile(opportunityId) {
+export async function downloadOpportunityProjectFile(opportunityId, { optional = false } = {}) {
     if (!/^[a-zA-Z0-9]{15,18}$/.test(String(opportunityId ?? ""))) {
         throw new Error("Ungültige Opportunity-ID.");
     }
@@ -1192,7 +1207,10 @@ export async function downloadOpportunityProjectFile(opportunityId) {
         ORDER BY ContentDocument.CreatedDate DESC LIMIT 1
     `);
     const contentDocumentId = links.records[0]?.ContentDocumentId;
-    if (!contentDocumentId) throw new Error("Für diese Opportunity wurde keine ProjectBuilder-Projektdatei gefunden.");
+    if (!contentDocumentId) {
+        if (optional) return null;
+        throw new Error("Für diese Opportunity wurde keine ProjectBuilder-Projektdatei gefunden.");
+    }
     const versions = await query(`
         SELECT Id, Title, FileExtension, VersionData, LastModifiedDate
         FROM ContentVersion

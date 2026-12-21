@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## 1.5.94 - 21.12.2026
+
+### Añadido
+
+- Ahora las Opportunities de Salesforce también se pueden importar sin un
+  archivo de proyecto de ProjectBuilder. Los artículos de la Opportunity se
+  añaden de forma plana bajo un nuevo nivel de posición general `General`.
+- Las Opportunities sin archivo de proyecto aparecen en la selección y se
+  marcan para la importación directa de artículos. Los números de artículo se
+  comprueban contra la base de artículos local antes de importar.
+- La búsqueda de proyectos de Salesforce ahora indica que también busca procesos
+  de cliente y muestra el nÃºmero de proceso en los resultados.
+
 Aquí se documentan todos los cambios importantes de ProjectBuilder.
 
 ## 1.5.93 - 16.12.2026

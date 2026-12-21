@@ -736,14 +736,22 @@ async function importProjectFromSalesforce() {
         const result = await fetchSalesforceJson(
             `/api/projects/import/salesforce/opportunities?search=${encodeURIComponent(search)}`
         );
-        const available = result.opportunities.filter(item => item.hasProjectFile);
+        const available = result.opportunities;
         if (!available.length) return showAlert(i18n.t("projects.noSalesforceProjectFiles"));
         const opportunityId = await showChoice(i18n.t("projects.selectSalesforceOpportunity"), {
             title: i18n.t("projects.importFromSalesforce"),
             choiceLayout: "list",
             choices: available.map(item => ({
                 value: item.id,
-                label: `${item.name} · ${item.accountName}${item.customerNumber ? ` (${item.customerNumber})` : ""}`
+                label: [
+                    item.name,
+                    item.accountName,
+                    item.customerNumber ? `(${item.customerNumber})` : "",
+                    item.customerProcessNumber
+                        ? `${i18n.t("projects.customerProcessNumber")}: ${item.customerProcessNumber}`
+                        : "",
+                    item.hasProjectFile ? "" : i18n.t("projects.salesforceNoProjectFile")
+                ].filter(Boolean).join(" · ")
             }))
         });
         if (!opportunityId) return;
@@ -780,6 +788,9 @@ function confirmProjectImport(preview) {
     return showConfirm([
         i18n.t("projects.importPreview"), "",
         `${i18n.t("projects.projectname")}: ${preview.projectName}`,
+        ...(preview.importWithoutProjectFile
+            ? [i18n.t("projects.importWithoutProjectFile")]
+            : []),
         ...(preview.customerProcessNumber
             ? [`${i18n.t("projects.customerProcessNumber")}: ${preview.customerProcessNumber}`]
             : []),

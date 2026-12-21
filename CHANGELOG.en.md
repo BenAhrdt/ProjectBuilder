@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.94 - 2026-12-21
+
+### Added
+
+- Salesforce Opportunities can now be imported without a ProjectBuilder project
+  file. The Opportunity articles are added flat under a new general position
+  level named `General`.
+- Opportunities without a project file are shown in the selection and marked for
+  direct article import. Article numbers are checked against the local article
+  database before import.
+- The Salesforce project search now mentions customer-process searches and shows
+  the customer process number in matching results.
+
 All notable changes to ProjectBuilder are documented here.
 
 ## 1.5.93 - 2026-12-16

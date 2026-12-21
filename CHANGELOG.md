@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.94 - 21.12.2026
+
+### Hinzugefügt
+
+- Salesforce-Opportunities können jetzt auch ohne ProjectBuilder-Projektdatei
+  importiert werden. Die Opportunity-Artikel werden flach unter einer neuen
+  allgemeinen Positionsebene `Allgemein` angelegt.
+- Die Auswahl zeigt Opportunities ohne Projektdatei an und kennzeichnet den
+  direkten Artikelimport. Artikelnummern werden vor dem Import gegen den lokalen
+  Artikelbestand geprüft.
+- Die Salesforce-Projektsuche weist auf die Suche nach Kundenvorgängen hin und
+  zeigt die Kundenvorgangsnummer in den Treffern an.
+
 Alle wichtigen Änderungen an ProjectBuilder werden in dieser Datei dokumentiert.
 
 ## 1.5.93 - 16.12.2026

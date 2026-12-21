@@ -29,6 +29,7 @@ import {
     projectFileFormat,
     projectFileSchemaVersion
 } from "../utils/projectFile.js";
+import { buildSalesforceOpportunityImportPayload } from "../utils/salesforceProjectImport.js";
 import { customerDiscountGroupKeys } from "../utils/discountGroups.js";
 import { logCustomerDiscountChange } from "../utils/customerDiscountHistory.js";
 import {
@@ -1193,11 +1194,8 @@ router.get("/import/salesforce/opportunities", async (req, res) => {
 
 router.post("/import/salesforce/preview", async (req, res) => {
     try {
-        const [downloaded, opportunity] = await Promise.all([
-            salesforce.downloadOpportunityProjectFile(req.body.opportunityId),
-            salesforce.getOpportunity(req.body.opportunityId)
-        ]);
-        const payload = parseProjectJson(downloaded.data);
+        const importData = await loadSalesforceProjectImportData(req.body.opportunityId);
+        const { payload, opportunity } = importData;
         const validation = validateProjectImportPayload(payload);
         res.json({
             ok: true, projectName: payload.project?.name ?? "",
@@ -1205,7 +1203,8 @@ router.post("/import/salesforce/preview", async (req, res) => {
             customerNumber: payload.project?.customerNumber ?? "",
             nodeCount: payload.nodes.length, positionCount: payload.positions.length,
             missingArticleNumbers: validation.missingArticleNumbers,
-            modifiedAt: downloaded.modifiedAt
+            modifiedAt: importData.modifiedAt,
+            importWithoutProjectFile: importData.importWithoutProjectFile
         });
     } catch (error) {
         res.status(400).json({ ok: false, error: error.message });
@@ -1214,11 +1213,8 @@ router.post("/import/salesforce/preview", async (req, res) => {
 
 router.post("/import/salesforce", async (req, res) => {
     try {
-        const [downloaded, opportunity] = await Promise.all([
-            salesforce.downloadOpportunityProjectFile(req.body.opportunityId),
-            salesforce.getOpportunity(req.body.opportunityId)
-        ]);
-        const payload = parseProjectJson(downloaded.data);
+        const importData = await loadSalesforceProjectImportData(req.body.opportunityId);
+        const { payload, opportunity } = importData;
         const validation = validateProjectImportPayload(payload);
         if (validation.missingArticleNumbers.length > 0) {
             return res.status(400).json({ ok: false, error: "Artikel fehlen in der Artikeldatenbank.",
@@ -1228,7 +1224,8 @@ router.post("/import/salesforce", async (req, res) => {
         const project = importProjectPayload(payload, {
             preserveSalesforceLinks: true,
             opportunityId: req.body.opportunityId,
-            customerProcessNumber: opportunity?.Case__r?.CaseNumber ?? ""
+            customerProcessNumber: opportunity?.Case__r?.CaseNumber || payload.project?.customerProcessNumber || "",
+            salesforceCaseId: opportunity?.Case__c ?? payload.project?.salesforceCaseId
         });
         if (payload.project.customerSalesforceId) {
             database.projects.prepare(`
@@ -2358,7 +2355,9 @@ function importProjectPayload(payload, options = {}) {
                             options.customerProcessNumber ?? payload.project.customerProcessNumber
                         ),
                     salesforceCaseId: options.preserveSalesforceLinks
-                        ? normalizeSalesforceRecordId(payload.project.salesforceCaseId)
+                        ? normalizeSalesforceRecordId(
+                            options.salesforceCaseId ?? payload.project.salesforceCaseId
+                        )
                         : null,
                     description:
                         payload.project.description ?? "",
@@ -8113,7 +8112,8 @@ function replaceProjectPayload(projectId, payload, options = {}) {
                     ?? existing.customerProcessNumber
             ),
             normalizeSalesforceRecordId(
-                payload.project.salesforceCaseId
+                options.salesforceCaseId
+                    ?? payload.project.salesforceCaseId
                     ?? existing.salesforceCaseId
             ),
             options.opportunityId ?? payload.project.salesforceOpportunityId ?? existing.salesforceOpportunityId,
@@ -8276,6 +8276,27 @@ function parseProjectJson(input) {
     } catch {
         throw new Error("Die Projektdatei enthält kein gültiges JSON.");
     }
+}
+
+async function loadSalesforceProjectImportData(opportunityId) {
+    const [downloaded, opportunity] = await Promise.all([
+        salesforce.downloadOpportunityProjectFile(opportunityId, { optional: true }),
+        salesforce.getOpportunityForProjectImport(opportunityId)
+    ]);
+    if (!opportunity) {
+        throw new Error("Die Salesforce-Opportunity wurde nicht gefunden.");
+    }
+
+    const importWithoutProjectFile = !downloaded;
+    const payload = importWithoutProjectFile
+        ? buildSalesforceOpportunityImportPayload(opportunity)
+        : parseProjectJson(downloaded.data);
+    return {
+        payload,
+        opportunity,
+        modifiedAt: downloaded?.modifiedAt ?? null,
+        importWithoutProjectFile
+    };
 }
 
 async function ensureSalesforceImportCustomer(project) {
